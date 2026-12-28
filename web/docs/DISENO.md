@@ -132,3 +132,6 @@ Esos navegadores no doblan el fondo. Se vuelve a dibujar en un lienzo lo que cae
 
 ## Recetas
 Con 4 colores y error mayor que 4, se prueba con los cuatro y hasta 32 partes.
+
+## Bordes suaves (1.3.1)
+Las zonas se redondean con la mayoría de 5 x 5 en sus fronteras y la imagen de cada capa se suaviza solo ahí. La silueta de las rayas y el recorte de la pintura llevan borde gradual (`cover`), no de un píxel. Al completar una capa se pone la imagen calculada, para que las uniones sean exactas.

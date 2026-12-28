@@ -1,5 +1,5 @@
 // Sin conexión: se guarda todo. Con conexión manda la red, así nunca bloquea una actualización.
-const CACHE = 'cromapaint-v1.3.0';
+const CACHE = 'cromapaint-v1.3.1';
 const FILES = [
   './', 'manifest.webmanifest', 'css/app.css', 'css/liquid-glass.css', 'data/content.json', 'data/tecnicas.json',
   'js/main.js', 'js/store.js', 'js/ui.js', 'js/wheel-view.js', 'js/worker.js', 'js/painter.js', 'js/samples.js', 'js/sidebar.js', 'js/side-glass.js', 'js/studio.js', 'js/zoom.js', 'js/mirror-glass.js', 'js/color.js', 'js/guide.js', 'js/liquid-glass.js',

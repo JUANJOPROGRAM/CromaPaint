@@ -69,17 +69,44 @@ export class Painter {
   zone(n) { return (this.layer.zones[n] ??= this.cut(this.layer.owner, n + 1, this.layer.wells[n])); }
 
   /** Recorta de la capa lo que tenga ese número. */
-  cut(map, id, { left, top, right, bottom }) {
-    const layer = this.layer;
-    const w = right - left + 1;
-    const h = bottom - top + 1;
-    const from = new Uint32Array(layer.image.buffer);
+  cut(map, id, box) {
+    const reach = 2; // la pintura se funde un poco con la de al lado
+    const left = Math.max(box.left - reach, 0);
+    const top = Math.max(box.top - reach, 0);
+    const w = Math.min(box.right + reach, this.width - 1) - left + 1;
+    const h = Math.min(box.bottom + reach, this.height - 1) - top + 1;
+    const part = this.cover((i) => map[i] === id, left, top, w, h);
+    const from = this.layer.image;
     const pixels = new ImageData(w, h);
-    const to = new Uint32Array(pixels.data.buffer);
-    for (let y = 0; y < h; y++) for (let x = 0, i = (y + top) * this.width + left, o = y * w; x < w; x++, i++, o++) if (map[i] === id) to[o] = from[i];
+    const to = pixels.data;
+    for (let y = 0; y < h; y++) for (let x = 0, i = (y + top) * this.width + left, o = y * w; x < w; x++, i++, o++) {
+      if (!part[o]) continue;
+      const alpha = map[i] === id ? 255 : (part[o] - 2) * 16;
+      if (alpha <= 0) continue;
+      to[o * 4] = from[i * 4]; to[o * 4 + 1] = from[i * 4 + 1]; to[o * 4 + 2] = from[i * 4 + 2]; to[o * 4 + 3] = alpha;
+    }
     const canvas = make(w, h);
     canvas.getContext('2d').putImageData(pixels, 0, 0);
     return { canvas, left, top };
+  }
+
+  /** De los 25 píxeles que rodean a cada uno, cuántos cumplen. Da bordes suaves en vez de escalones. */
+  cover(test, left, top, w, h) {
+    const one = new Uint8Array(w * h);
+    const row = new Uint8Array(w * h);
+    const out = new Uint8Array(w * h);
+    for (let y = 0, o = 0; y < h; y++) for (let x = 0, i = (y + top) * this.width + left; x < w; x++, i++, o++) one[o] = test(i) ? 1 : 0;
+    // Fuera de la caja se repite el último píxel: el borde del cuadro no se desvanece.
+    for (let y = 0; y < h; y++) {
+      const at = y * w;
+      let sum = one[at] * 3 + one[at + Math.min(1, w - 1)] + one[at + Math.min(2, w - 1)];
+      for (let x = 0; x < w; x++) { row[at + x] = sum; sum += one[at + Math.min(x + 3, w - 1)] - one[at + Math.max(x - 2, 0)]; }
+    }
+    for (let x = 0; x < w; x++) {
+      let sum = row[x] * 3 + row[Math.min(1, h - 1) * w + x] + row[Math.min(2, h - 1) * w + x];
+      for (let y = 0; y < h; y++) { out[y * w + x] = sum; sum += row[Math.min(y + 3, h - 1) * w + x] - row[Math.max(y - 2, 0) * w + x]; }
+    }
+    return out;
   }
 
   get layer() { return this.layers[this.at]; }
@@ -93,6 +120,7 @@ export class Painter {
     this.context.drawImage(this.image(at), 0, 0);
     const layer = this.layer;
     layer.done.forEach((done, n) => { if (done) this.stamp(n); else this.forget(n); });
+    this.exact();
   }
 
   still(canvas) {
@@ -155,7 +183,8 @@ export class Painter {
     isles.forEach((one, k) => { if (missing.includes(one)) wanted[k + 1] = 1; });
     const pixels = new ImageData(width, height);
     const to = new Uint32Array(pixels.data.buffer);
-    for (let i = 0; i < to.length; i++) if (wanted[isle[i]]) to[i] = 0xff141414;
+    const part = this.cover((i) => wanted[isle[i]], 0, 0, width, height);
+    for (let i = 0; i < to.length; i++) if (part[i] > 6) to[i] = (Math.min((part[i] - 6) * 20, 255) << 24) | 0x141414;
     const mask = make(width, height);
     mask.getContext('2d').putImageData(pixels, 0, 0);
     if (v) {
@@ -281,8 +310,12 @@ export class Painter {
     if (layer.done[n] || this.left(n).length) return;
     layer.done[n] = true;
     this.stamp(n);
+    this.exact();
     this.onZone(n);
   }
+
+  /** Con la capa entera pintada se pone la imagen calculada: así las uniones quedan perfectas. */
+  exact() { if (this.complete && !this.jobs.size) this.context.drawImage(this.image(this.at + 1), 0, 0); }
 
   /** Número del trozo marcado en un punto, o 0. */
   isleAt(x, y) { return this.layer.isle[Math.floor(y) * this.width + Math.floor(x)]; }
@@ -353,7 +386,7 @@ export class Painter {
       this.context.globalAlpha = f >= 1 ? 1 : 0.35;
       if (f >= 1) this.press(job.zone); else this.context.drawImage(job.zone.canvas, job.zone.left, job.zone.top);
       this.context.globalAlpha = 1;
-      if (f >= 1) { this.jobs.delete(job); this.settle(job.n); if (!this.jobs.size) this.onBrush(null); }
+      if (f >= 1) { this.jobs.delete(job); this.settle(job.n); this.exact(); if (!this.jobs.size) this.onBrush(null); }
     }
     if (this.jobs.size) this.run();
   }

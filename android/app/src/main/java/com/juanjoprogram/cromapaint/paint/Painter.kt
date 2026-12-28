@@ -118,7 +118,8 @@ class Painter(val width: Int, val height: Int) {
     }
     private val erase = Paint(line).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
     private val inside = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN) }
-    private val fade = Paint()
+    private val fade = Paint(Paint.FILTER_BITMAP_FLAG)
+    private val smooth = Paint(Paint.FILTER_BITMAP_FLAG)
     private val out = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
 
     /** Rayas del propio color, para que se vea qué pintura va ahí. */
@@ -178,21 +179,55 @@ class Painter(val width: Int, val height: Int) {
     /** La pintura de un pocillo, transparente fuera de su zona. */
     private fun zone(n: Int): Zone = zones.getOrPut(n) { cut(layer.stage.owner, n + 1, layer.stage.wells[n]) }
 
-    /** Recorta de la capa lo que tenga ese número en el mapa. */
+    /** Recorta de la capa lo que tenga ese número en el mapa, con el borde en degradado. */
     private fun cut(map: ByteArray, id: Int, box: Region): Zone {
-        val image = layer.stage.image
-        val w = box.right - box.left + 1
-        val h = box.bottom - box.top + 1
-        val pixels = IntArray(w * h)
+        val reach = 2 // la pintura se funde un poco con la de al lado
+        val left = max(box.left - reach, 0)
+        val top = max(box.top - reach, 0)
+        val w = min(box.right + reach, width - 1) - left + 1
+        val h = min(box.bottom + reach, height - 1) - top + 1
         val own = id.toByte()
+        val part = cover(left, top, w, h) { map[it] == own }
+        val image = layer.stage.image
+        val pixels = IntArray(w * h)
         for (y in 0 until h) {
-            var i = (y + box.top) * width + box.left
+            var i = (y + top) * width + left
             for (x in 0 until w) {
-                if (map[i] == own) pixels[y * w + x] = image[i]
+                val o = y * w + x
+                if (part[o] > 0) {
+                    val alpha = if (map[i] == own) 255 else (part[o] - 2) * 16
+                    // Color sin premultiplicar: de eso se encarga el propio Bitmap.
+                    if (alpha > 0) pixels[o] = (image[i] and 0xFFFFFF) or (alpha shl 24)
+                }
                 i++
             }
         }
-        return Zone(Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888), box.left, box.top)
+        return Zone(Bitmap.createBitmap(pixels, w, h, Bitmap.Config.ARGB_8888), left, top)
+    }
+
+    /** De los 25 píxeles que rodean a cada uno, cuántos cumplen. Da bordes suaves en vez de escalones. */
+    private inline fun cover(left: Int, top: Int, w: Int, h: Int, test: (Int) -> Boolean): ByteArray {
+        val one = ByteArray(w * h)
+        val row = ByteArray(w * h)
+        val out = ByteArray(w * h)
+        for (y in 0 until h) for (x in 0 until w) if (test((y + top) * width + left + x)) one[y * w + x] = 1
+        // Fuera de la caja se repite el último píxel: el borde del cuadro no se desvanece.
+        for (y in 0 until h) {
+            val at = y * w
+            var sum = one[at] * 3 + one[at + min(1, w - 1)] + one[at + min(2, w - 1)]
+            for (x in 0 until w) {
+                row[at + x] = sum.toByte()
+                sum += one[at + min(x + 3, w - 1)] - one[at + max(x - 2, 0)]
+            }
+        }
+        for (x in 0 until w) {
+            var sum = row[x] * 3 + row[min(1, h - 1) * w + x] + row[min(2, h - 1) * w + x]
+            for (y in 0 until h) {
+                out[y * w + x] = sum.toByte()
+                sum += row[min(y + 3, h - 1) * w + x] - row[max(y - 2, 0) * w + x]
+            }
+        }
+        return out
     }
 
     fun show(index: Int) {
@@ -202,6 +237,7 @@ class Painter(val width: Int, val height: Int) {
         images.keys.filter { it != index }.forEach { images.remove(it)?.recycle() }
         canvas.drawBitmap(image(index), 0f, 0f, null)
         layer.done.forEachIndexed { n, done -> if (done) stamp(n) else forget(n) }
+        exact()
         onChange()
     }
 
@@ -254,14 +290,16 @@ class Painter(val width: Int, val height: Int) {
         val wanted = BooleanArray(layer.stage.isles.size + 1)
         layer.stage.isles.forEachIndexed { k, isle -> if (isle in missing) wanted[k + 1] = true }
         val isle = layer.stage.isle
+        val part = cover(0, 0, width, height) { wanted[isle[it].toInt() and 255] }
         val pixels = IntArray(width * height)
-        for (i in pixels.indices) if (wanted[isle[i].toInt() and 255]) pixels[i] = 0xFF141414.toInt()
+        for (i in pixels.indices) if (part[i] > 6) pixels[i] = (min((part[i] - 6) * 20, 255) shl 24) or 0x141414
         val shape = mask ?: Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { mask = it }
         shape.setPixels(pixels, 0, width, 0, 0, width, height)
         val g = Canvas(veil)
         g.drawColor(Color.argb(168, 236, 236, 236))
         val thick = max(2f, max(width, height) / 420f)
-        for (k in 0 until 8) g.drawBitmap(shape, cos(k * 0.7854f) * thick, sin(k * 0.7854f) * thick, null)
+        // Filtrado: los desplazamientos caen entre píxeles.
+        for (k in 0 until 8) g.drawBitmap(shape, cos(k * 0.7854f) * thick, sin(k * 0.7854f) * thick, smooth)
         g.drawBitmap(shape, 0f, 0f, out)
         return shape
     }
@@ -381,7 +419,13 @@ class Painter(val width: Int, val height: Int) {
         if (layer.done[n] || left(n).isNotEmpty()) return
         layer.done[n] = true
         stamp(n)
+        exact()
         onZone(n)
+    }
+
+    /** Con la capa entera pintada se pone la imagen calculada: así las uniones quedan perfectas. */
+    private fun exact() {
+        if (complete && jobs.isEmpty()) canvas.drawBitmap(image(at + 1), 0f, 0f, null)
     }
 
     /** Número del trozo señalado en un punto, o 0. */
@@ -416,6 +460,7 @@ class Painter(val width: Int, val height: Int) {
         if (ms <= 0) {
             press(zone)
             settle(n)
+            exact()
             onChange()
             return
         }
@@ -476,6 +521,7 @@ class Painter(val width: Int, val height: Int) {
         }
         jobs.removeAll(over)
         over.forEach { settle(it.n) }
+        if (over.isNotEmpty()) exact()
         if (jobs.isEmpty()) onBrush(null, "")
         onChange()
     }
@@ -489,6 +535,7 @@ class Painter(val width: Int, val height: Int) {
             press(job.zone)
             if (left(job.n).isEmpty()) { layer.done[job.n] = true; stamp(job.n) }
         }
+        exact()
         onBrush(null, "")
         onChange()
     }

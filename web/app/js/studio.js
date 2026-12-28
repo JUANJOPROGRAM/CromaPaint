@@ -82,6 +82,42 @@ function labelZones(soft, width, height, palette) {
   return labels;
 }
 
+/** Redondea los bordes: cada píxel de frontera pasa a la zona que manda a su alrededor. */
+function roundZones(labels, width, height) {
+  const out = new Uint8Array(labels);
+  const votes = new Uint8Array(256);
+  for (let y = 2; y < height - 2; y++) for (let x = 2, i = y * width + 2; x < width - 2; x++, i++) {
+    const own = labels[i];
+    if (labels[i - 1] === own && labels[i + 1] === own && labels[i - width] === own && labels[i + width] === own) continue;
+    let best = own;
+    for (let v = -2; v <= 2; v++) for (let j = i + v * width - 2, end = j + 5; j < end; j++) { const k = labels[j]; if (++votes[k] > votes[best]) best = k; }
+    for (let v = -2; v <= 2; v++) for (let j = i + v * width - 2, end = j + 5; j < end; j++) votes[labels[j]] = 0;
+    out[i] = best;
+  }
+  return out;
+}
+
+/** Suaviza la imagen solo en las fronteras de `map`, para que al ampliarla no salgan escalones. */
+function softenEdges(image, map, width, height) {
+  const near = [];
+  for (let y = 1; y < height - 1; y++) for (let x = 1, i = y * width + 1; x < width - 1; x++, i++) {
+    const own = map[i];
+    if (map[i - 1] !== own || map[i + 1] !== own || map[i - width] !== own || map[i + width] !== own) near.push(i);
+  }
+  const fresh = new Uint8ClampedArray(near.length * 3);
+  for (let round = 0; round < 2; round++) {
+    near.forEach((i, n) => {
+      for (let c = 0; c < 3; c++) {
+        const p = i * 4 + c;
+        const u = p - width * 4;
+        const d = p + width * 4;
+        fresh[n * 3 + c] = (image[p] * 4 + (image[p - 4] + image[p + 4] + image[u] + image[d]) * 2 + image[u - 4] + image[u + 4] + image[d - 4] + image[d + 4]) / 16;
+      }
+    });
+    near.forEach((i, n) => { for (let c = 0; c < 3; c++) image[i * 4 + c] = fresh[n * 3 + c]; });
+  }
+}
+
 /** Por zona: tamaño, caja y el punto más metido dentro, donde va su número. */
 function measure(owner, wells, width, height) {
   const depth = new Uint16Array(owner.length);
@@ -158,7 +194,7 @@ export function prepareStudio(analysis, full, wheel) {
 
   // Ampliación guiada: cada píxel grande elige entre las zonas vecinas la que más se le parece,
   // y promedia solo dentro de ella. Así el color no se derrama al cruzar un borde.
-  const labels = new Uint8Array(count);
+  let labels = new Uint8Array(count);
   const mid = new Uint8ClampedArray(count * 3);
   for (let y = 0, i = 0; y < height; y++) {
     const fy = Math.min(Math.max(((y + 0.5) * h) / height - 0.5, 0), h - 1);
@@ -179,6 +215,20 @@ export function prepareStudio(analysis, full, wheel) {
         }
       }
       labels[i] = own;
+    }
+  }
+  labels = roundZones(labels, width, height);
+  for (let y = 0, i = 0; y < height; y++) {
+    const fy = Math.min(Math.max(((y + 0.5) * h) / height - 0.5, 0), h - 1);
+    const y0 = Math.floor(fy); const y1 = Math.min(y0 + 1, h - 1); const ty = fy - y0;
+    for (let x = 0; x < width; x++, i++) {
+      const fx = Math.min(Math.max(((x + 0.5) * w) / width - 0.5, 0), w - 1);
+      const x0 = Math.floor(fx); const x1 = Math.min(x0 + 1, w - 1); const tx = fx - x0;
+      const a = y0 * w + x0; const b = y0 * w + x1; const c = y1 * w + x0; const d = y1 * w + x1;
+      let own = labels[i];
+      // Tras redondear, puede no quedar cerca ningún punto de su zona: vale el más próximo.
+      if (small[a] !== own && small[b] !== own && small[c] !== own && small[d] !== own) own = small[a];
+      const la = small[a]; const lb = small[b]; const lc = small[c]; const ld = small[d];
       const wa = la === own ? (1 - tx) * (1 - ty) + 1e-4 : 0; const wb = lb === own ? tx * (1 - ty) + 1e-4 : 0;
       const wc = lc === own ? (1 - tx) * ty + 1e-4 : 0; const wd = ld === own ? tx * ty + 1e-4 : 0;
       const sum = wa + wb + wc + wd;
@@ -269,10 +319,11 @@ export function buildStages(studio, technique, surface) {
   }
 
   const drawing = new Uint8ClampedArray(count * 4);
+  const isLine = (i) => (border[i] === 2 ? 1 : 0);
   for (let i = 0, p = 0, j = 0; i < count; i++, p += 4, j += 3) {
     // Lo que en la foto es más oscuro que su entorno se dibuja como línea.
     const line = Math.min(Math.max((luma(mid[j], mid[j + 1], mid[j + 2]) - luma(rgba[p], rgba[p + 1], rgba[p + 2]) - 0.05) * 5, 0), 0.62);
-    const keep = (1 - Math.max(line, border[i] === 2 ? 0.42 : 0)) * (1 - (pore[i] / 255) * 0.05);
+    const keep = (1 - Math.max(line, 0.42 * Math.min((isLine(i) * 4 + (isLine(i - 1) + isLine(i + 1) + isLine(i - width) + isLine(i + width)) * 2 + isLine(i - width - 1) + isLine(i - width + 1) + isLine(i + width - 1) + isLine(i + width + 1)) / 9, 1))) * (1 - (pore[i] / 255) * 0.05);
     for (let c = 0; c < 3; c++) drawing[p + c] = paper[c] * keep;
     drawing[p + 3] = 255;
   }
@@ -313,6 +364,7 @@ export function buildStages(studio, technique, surface) {
       const part = last ? 1 : Math.min(1, cover - look.grain * grain * strength * 2);
       for (let c = 0; c < 3; c++) image[p + c] = under[p + c] * (1 - part) + color[c] * gain * part;
     }
+    if (!last) softenEdges(image, owner, width, height);
     const wells = used.map((k) => ({ zone: k, of: palette[k].name }));
     measure(owner, wells, width, height);
     wells.forEach((well, k) => {

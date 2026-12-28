@@ -270,7 +270,10 @@ class AppTest {
             painter.stroke(listOf(Spot(0f, 0f), Spot(painter.width - 1f, painter.height - 1f)), 0)
             val painted = pixels()
             assert(owner.indices.any { painted[it] != empty[it] }) { "No ha pintado" }
-            assert(owner.indices.none { owner[it].toInt() != 1 && painted[it] != empty[it] }) { "Se sale de la zona" }
+            // El borde se funde con la zona de al lado, nunca más de dos píxeles.
+            val w = painter.width
+            fun near(i: Int) = (-2..2).any { v -> (-2..2).any { u -> owner.getOrNull(i + v * w + u)?.toInt() == 1 } }
+            assert(owner.indices.none { painted[it] != empty[it] && !near(it) }) { "Se sale de la zona" }
             val zone = painter.layer.stage.wells[0]
             var y = zone.top.toFloat()
             while (y <= zone.bottom && !painter.layer.done[0]) {
@@ -368,7 +371,19 @@ class AppTest {
             }
             next("Empezar a pintar", 1)
             pair("base")
-            for (step in 2..5) next("Siguiente capa", step)
+            // Base pintada entera y, encima, la capa de color a medias: así se ven las uniones.
+            compose.runOnUiThread { studio().painter.layer.stage.wells.indices.forEach { studio().painter.fill(it, ms = 0) } }
+            run(2)
+            pinch(0.5f, 0.45f)
+            run(1)
+            shot("$prefix-$theme-pintada-zoom")
+            next("Siguiente capa", 2)
+            compose.runOnUiThread { (0 until studio().painter.layer.stage.wells.size step 2).forEach { studio().painter.fill(it, ms = 0) } }
+            run(2)
+            pinch(0.5f, 0.45f)
+            run(1)
+            shot("$prefix-$theme-color-zoom")
+            for (step in 3..5) next("Siguiente capa", step)
             assertEquals("Al cambiar de paso vuelve el cuadro entero", 1f, studio().zoom.z, 0f)
             pair("detalles")
         }

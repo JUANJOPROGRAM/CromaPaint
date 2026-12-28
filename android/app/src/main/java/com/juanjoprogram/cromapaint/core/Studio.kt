@@ -247,6 +247,54 @@ private fun findIsles(owner: ByteArray, count: Int, width: Int, height: Int): Pa
     return isle to isles
 }
 
+/** Redondea los bordes: cada píxel de frontera pasa a la zona que manda a su alrededor. */
+private fun roundZones(labels: ByteArray, width: Int, height: Int): ByteArray {
+    val out = labels.copyOf()
+    val votes = IntArray(256)
+    for (y in 2 until height - 2) for (x in 2 until width - 2) {
+        val i = y * width + x
+        val own = labels[i]
+        if (labels[i - 1] == own && labels[i + 1] == own && labels[i - width] == own && labels[i + width] == own) continue
+        var best = own.toInt() and 255
+        for (v in -2..2) for (j in i + v * width - 2 until i + v * width + 3) {
+            val k = labels[j].toInt() and 255
+            if (++votes[k] > votes[best]) best = k
+        }
+        for (v in -2..2) for (j in i + v * width - 2 until i + v * width + 3) votes[labels[j].toInt() and 255] = 0
+        out[i] = best.toByte()
+    }
+    return out
+}
+
+/** Suaviza la imagen solo en las fronteras de [map], para que al ampliarla no salgan escalones. */
+private fun softenEdges(image: IntArray, map: ByteArray, width: Int, height: Int) {
+    var near = IntArray(1024)
+    var size = 0
+    for (y in 1 until height - 1) for (x in 1 until width - 1) {
+        val i = y * width + x
+        val own = map[i]
+        if (map[i - 1] != own || map[i + 1] != own || map[i - width] != own || map[i + width] != own) {
+            if (size == near.size) near = near.copyOf(size * 2)
+            near[size++] = i
+        }
+    }
+    val fresh = IntArray(size)
+    repeat(2) {
+        for (n in 0 until size) {
+            val i = near[n]
+            var color = 0xFF shl 24
+            for (shift in intArrayOf(16, 8, 0)) {
+                fun c(j: Int) = (image[j] shr shift) and 255
+                val sum = c(i) * 4 + (c(i - 1) + c(i + 1) + c(i - width) + c(i + width)) * 2 +
+                    c(i - width - 1) + c(i - width + 1) + c(i + width - 1) + c(i + width + 1)
+                color = color or (byte(sum / 16.0) shl shift)
+            }
+            fresh[n] = color
+        }
+        for (n in 0 until size) image[near[n]] = fresh[n]
+    }
+}
+
 /** [analysis] es el de la imagen reducida; [full], la grande que se va a pintar. */
 fun prepareStudio(analysis: Analysis, full: Picture, wheel: Wheel): StudioSource {
     val width = full.width
@@ -265,7 +313,7 @@ fun prepareStudio(analysis: Analysis, full: Picture, wheel: Wheel): StudioSource
 
     // Ampliación guiada: cada píxel grande elige entre las zonas vecinas la que más se le parece,
     // y promedia solo dentro de ella. Así el color no se derrama al cruzar un borde.
-    val labels = ByteArray(count)
+    var labels = ByteArray(count)
     val mid = IntArray(count)
     val corners = IntArray(4)
     val weights = DoubleArray(4)
@@ -274,12 +322,10 @@ fun prepareStudio(analysis: Analysis, full: Picture, wheel: Wheel): StudioSource
         val fy = min(max((y + 0.5) * h / height - 0.5, 0.0), h - 1.0)
         val y0 = fy.toInt()
         val y1 = min(y0 + 1, h - 1)
-        val ty = fy - y0
         for (x in 0 until width) {
             val fx = min(max((x + 0.5) * w / width - 0.5, 0.0), w - 1.0)
             val x0 = fx.toInt()
             val x1 = min(x0 + 1, w - 1)
-            val tx = fx - x0
             corners[0] = y0 * w + x0; corners[1] = y0 * w + x1; corners[2] = y1 * w + x0; corners[3] = y1 * w + x1
             var own = small[corners[0]]
             if (small[corners[1]] != own || small[corners[2]] != own || small[corners[3]] != own) {
@@ -295,6 +341,25 @@ fun prepareStudio(analysis: Analysis, full: Picture, wheel: Wheel): StudioSource
                 }
             }
             labels[i] = own
+            i++
+        }
+    }
+    labels = roundZones(labels, width, height)
+    i = 0
+    for (y in 0 until height) {
+        val fy = min(max((y + 0.5) * h / height - 0.5, 0.0), h - 1.0)
+        val y0 = fy.toInt()
+        val y1 = min(y0 + 1, h - 1)
+        val ty = fy - y0
+        for (x in 0 until width) {
+            val fx = min(max((x + 0.5) * w / width - 0.5, 0.0), w - 1.0)
+            val x0 = fx.toInt()
+            val x1 = min(x0 + 1, w - 1)
+            val tx = fx - x0
+            corners[0] = y0 * w + x0; corners[1] = y0 * w + x1; corners[2] = y1 * w + x0; corners[3] = y1 * w + x1
+            var own = labels[i]
+            // Tras redondear, puede no quedar cerca ningún punto de su zona: vale el más próximo.
+            if (corners.all { small[it] != own }) own = small[corners[0]]
             weights[0] = (1 - tx) * (1 - ty); weights[1] = tx * (1 - ty); weights[2] = (1 - tx) * ty; weights[3] = tx * ty
             var sum = 0.0
             var r = 0.0
@@ -447,7 +512,11 @@ fun buildStages(studio: StudioSource, technique: String, surface: String, check:
     val drawing = IntArray(count) { n ->
         // Lo que en la foto es más oscuro que su entorno se dibuja como línea.
         val line = min(max((luma(mid[n]) - luma(pixels[n]) - 0.05) * 5, 0.0), 0.62)
-        val keep = (1 - max(line, if (border[n].toInt() == 2) 0.42 else 0.0)) * (1 - poreAt(n) * 0.05)
+        // La línea de la frontera se reparte entre vecinos para que no salga dentada.
+        fun isLine(j: Int) = if (j in 0 until count && border[j].toInt() == 2) 1 else 0
+        val soft = isLine(n) * 4 + (isLine(n - 1) + isLine(n + 1) + isLine(n - width) + isLine(n + width)) * 2 +
+            isLine(n - width - 1) + isLine(n - width + 1) + isLine(n + width - 1) + isLine(n + width + 1)
+        val keep = (1 - max(line, 0.42 * min(soft / 9.0, 1.0))) * (1 - poreAt(n) * 0.05)
         argb(byte(paper[0] * keep), byte(paper[1] * keep), byte(paper[2] * keep))
     }
 
@@ -507,6 +576,7 @@ fun buildStages(studio: StudioSource, technique: String, surface: String, check:
                 byte(blue(below) * (1 - part) + blue(color) * gain * part),
             )
         }
+        if (!last) softenEdges(image, owner, width, height)
         val wells = used.map { Well(it, palette[it].name) }
         measure(owner, wells, width, height)
         wells.forEachIndexed { k, well ->
