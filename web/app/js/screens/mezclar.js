@@ -2,6 +2,7 @@ import { difference, hexToLab, mix } from '../color.js';
 import { el, rich, icon, paintSwatch, choices, slider, pickColor } from '../ui.js';
 import { load, save } from '../store.js';
 import { createCanvasMode } from './lienzo.js';
+import { createCompare } from './comparar.js';
 
 const RATIOS = [[6, 1], [4, 1], [2, 1], [1, 1], [1, 2], [1, 4], [1, 6]];
 const PRIMARIES = ['amarillo', 'rojo', 'azul'];
@@ -133,12 +134,14 @@ export function createMix(ctx) {
       strip, presets));
 
   let canvas;
+  let versus;
   const holder = el('div');
-  const tabs = choices([{ id: 'paleta', name: 'En la paleta' }, { id: 'lienzo', name: 'En el lienzo' }], mode, (id) => { mode = id; apply(); }, { label: 'Dónde mezclar' });
+  const tabs = choices([{ id: 'paleta', name: 'En la paleta' }, { id: 'lienzo', name: 'En el lienzo' }, { id: 'comparar', name: 'Comparar' }], mode, (id) => { mode = id; apply(); }, { label: 'Dónde mezclar' });
 
   function apply() {
     if (mode === 'lienzo') canvas ??= createCanvasMode(ctx);
-    holder.replaceChildren(mode === 'paleta' ? palette : canvas.el);
+    if (mode === 'comparar') versus ??= createCompare(ctx);
+    holder.replaceChildren(mode === 'paleta' ? palette : mode === 'lienzo' ? canvas.el : versus.el);
   }
 
   const root = el('section', { class: 'screen' }, el('h1', { class: 'large', text: 'Mezclar' }), tabs, holder);

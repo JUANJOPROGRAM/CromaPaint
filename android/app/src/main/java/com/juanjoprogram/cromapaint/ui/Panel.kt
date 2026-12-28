@@ -15,6 +15,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -263,34 +264,39 @@ fun Coach(vm: AppViewModel, studio: Studio, modifier: Modifier = Modifier) {
 private fun Chooser(vm: AppViewModel, compact: Boolean = false) {
     val technique = vm.technique
     val accent = MaterialTheme.colorScheme.primary
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(6.dp)) {
-        vm.crafts.techniques.forEach { craft ->
-            val on = craft.id == technique.id
-            val waiting = vm.studio?.revealing == true
-            val ball by produceState<ImageBitmap?>(null, craft.id, waiting) {
-                // Durante la entrada a brochazos no se calcula nada.
-                if (waiting) return@produceState
-                val stages = vm.ballStages(craft.id, craft.surfaces[0]).await()
-                value = withContext(Dispatchers.Default) {
-                    val full = Bitmap.createBitmap(stages.phases[2].image, 300, 200, Bitmap.Config.ARGB_8888)
-                    Bitmap.createBitmap(full, 62, 28, 174, 116).asImageBitmap()
+    val count = vm.crafts.techniques.size
+    // Si sobra sitio, los materiales llenan la fila; si falta, se desliza.
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cell = maxOf(88.dp, (maxWidth - 6.dp * (count - 1)) / count)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(6.dp)) {
+            vm.crafts.techniques.forEach { craft ->
+                val on = craft.id == technique.id
+                val waiting = vm.studio?.revealing == true
+                val ball by produceState<ImageBitmap?>(null, craft.id, waiting) {
+                    // Durante la entrada a brochazos no se calcula nada.
+                    if (waiting) return@produceState
+                    val stages = vm.ballStages(craft.id, craft.surfaces[0]).await()
+                    value = withContext(Dispatchers.Default) {
+                        val full = Bitmap.createBitmap(stages.phases[2].image, 300, 200, Bitmap.Config.ARGB_8888)
+                        Bitmap.createBitmap(full, 62, 28, 174, 116).asImageBitmap()
+                    }
                 }
-            }
-            Column(
-                Modifier.width(88.dp).clip(ControlShape).background(if (on) accent else Ui.none)
-                    .testTag("material_${craft.id}")
-                    .selectable(selected = on, role = Role.RadioButton) { vm.chooseCraft(craft.id) }
-                    .padding(4.dp),
-                Arrangement.spacedBy(5.dp),
-                Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(12.dp)).background(Ui.fill)) {
-                    ball?.let { Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
+                Column(
+                    Modifier.width(cell).clip(ControlShape).background(if (on) accent else Ui.none)
+                        .testTag("material_${craft.id}")
+                        .selectable(selected = on, role = Role.RadioButton) { vm.chooseCraft(craft.id) }
+                        .padding(4.dp),
+                    Arrangement.spacedBy(5.dp),
+                    Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(1.5f).clip(RoundedCornerShape(12.dp)).background(Ui.fill)) {
+                        ball?.let { Image(it, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop) }
+                    }
+                    Text(
+                        craft.name, color = if (on) Ui.onAccent else Ui.onGlass,
+                        style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
+                    )
                 }
-                Text(
-                    craft.name, color = if (on) Ui.onAccent else Ui.onGlass,
-                    style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center,
-                )
             }
         }
     }
@@ -376,7 +382,7 @@ private fun Wells(studio: Studio, wrap: Boolean) {
     if (wrap) {
         FlowRow(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(2.dp), Arrangement.spacedBy(2.dp)) { items() }
     } else {
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(4.dp)) { items() }
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) { items() }
     }
 }
 

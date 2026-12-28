@@ -532,8 +532,8 @@ export function createPaint(ctx) {
     frame.dataset.mode = panel.dataset.mode = n === 0 ? 'look' : layered ? 'paint' : 'done';
     title.textContent = phaseText(n).title;
     order.textContent = layered ? `Capa ${n} de ${LAST - 1}` : '';
-    here.firstChild.textContent = layered ? `${phaseText(n).name} · ${n} de ${LAST - 1}` : phaseText(n).name;
-    here.lastChild.firstChild.textContent = layered ? 'Mezcla y consejos' : 'Consejos';
+    here.firstChild.textContent = layered ? `${phaseText(n).name} ${n}/${LAST - 1}` : phaseText(n).name;
+    here.lastChild.firstChild.textContent = 'Consejos';
     if (before !== n && scrollY > 0) window.scrollTo({ top: 0, behavior: ctx.smooth() });
     steps.scrollTop = 0;
     wells.hidden = recipe.hidden = fillOne.hidden = hatch.hidden = veil.hidden = marks.hidden = erase.hidden = task.hidden = guide.hidden = toZone.hidden = !layered;

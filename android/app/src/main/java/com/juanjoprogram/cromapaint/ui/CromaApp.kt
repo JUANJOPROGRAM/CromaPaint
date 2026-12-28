@@ -35,6 +35,7 @@ import com.juanjoprogram.cromapaint.AppViewModel
 import com.juanjoprogram.cromapaint.Sheet
 import com.juanjoprogram.cromapaint.ui.glass.GlassTab
 import com.juanjoprogram.cromapaint.ui.glass.GlassTabBar
+import com.juanjoprogram.cromapaint.ui.glass.GlassTabBarSpace
 import com.juanjoprogram.cromapaint.ui.glass.LocalGlassClarity
 import com.juanjoprogram.cromapaint.ui.glass.glassSource
 import com.juanjoprogram.cromapaint.ui.glass.rememberGlassBackdrop
@@ -153,6 +154,13 @@ fun CromaApp(vm: AppViewModel) {
                     Box(if (vm.sheet != Sheet.NONE) Modifier.clearAndSetSemantics {} else Modifier) {
                         LessonScreen(vm, lesson)
                     }
+                }
+                if (!covered && studio == null) {
+                    UpdateNotice(
+                        vm.updates,
+                        Modifier.align(if (wide) Alignment.BottomEnd else Alignment.BottomCenter).navigationBarsPadding()
+                            .padding(bottom = if (wide) 16.dp else GlassTabBarSpace),
+                    )
                 }
                 if (vm.sheet != Sheet.NONE) {
                     Sheets(vm)

@@ -6,6 +6,7 @@ import { createSidebar } from './sidebar.js';
 import { createMirrorGlass } from './mirror-glass.js';
 import { createCircle } from './screens/circulo.js';
 import { createMix } from './screens/mezclar.js';
+import { createUpdates } from './updates.js';
 import { createPaint } from './screens/pintar.js';
 import { createLearn } from './screens/aprender.js';
 
@@ -170,6 +171,7 @@ function settings(gear) {
     el('section', {}, el('h3', { text: 'Apariencia' }), themePicker),
     el('section', {}, el('h3', { text: 'Cristal' }), range, el('div', { class: 'ends muted' }, el('span', { text: 'Opaco' }), el('span', { text: 'Translúcido' }))),
     install,
+    createUpdates()?.section,
     el('button', { type: 'button', class: 'button', text: 'Volver a ver la bienvenida', onclick: () => { sheet.close(); welcome(); } }),
     el('details', {}, el('summary', { text: 'Cómo se calculan las mezclas' }),
       el('p', { class: 'muted', text: 'Usamos el modelo de Kubelka-Munk, que calcula cuánta luz absorbe la pintura. Es una aproximación: tus tubos pueden variar según la marca y el pigmento.' })),

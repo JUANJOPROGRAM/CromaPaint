@@ -4,7 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModelProvider
 import com.juanjoprogram.cromapaint.ui.CromaApp
 
 class MainActivity : ComponentActivity() {
@@ -12,6 +12,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // El color de los iconos de las barras lo pone la app según el tema elegido.
         enableEdgeToEdge()
-        setContent { CromaApp(viewModel()) }
+        val model = ViewModelProvider(this)[AppViewModel::class.java]
+        model.updates.hello()
+        setContent { CromaApp(model) }
     }
 }

@@ -42,8 +42,8 @@
     {"name":"Oscurecer con negro","text":"Compáralo con el anterior: queda más apagado.","items":[["verde",3],["negro",1]]}
   ],
   "layerIntro": {
-    "wet":"La pintura de abajo sigue fresca: los colores se mezclan en el lienzo y se ensucian entre sí.",
-    "dry":"La pintura de abajo ya está seca: el color nuevo la cubre poco a poco y lo de abajo se transparenta."
+    "wet":"La pintura de abajo sigue fresca y se mezcla con la tuya. Insiste o aprieta más y se funden. Con «Solo mezclar» el pincel va limpio y arrastra lo que hay.",
+    "dry":"La pintura de abajo ya está seca y no se mueve. Cada pasada añade una capa: si es fina, lo de abajo se transparenta y ves los dos colores a la vez."
   },
   "lessons": [
     {"id":"primarios","level":"Principiante","minutes":2,"title":"De tres colores salen casi todos","summary":"Primarios, secundarios y terciarios.",

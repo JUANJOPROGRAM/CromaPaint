@@ -21,7 +21,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import com.juanjoprogram.cromapaint.UpdateState
+import com.juanjoprogram.cromapaint.Updater
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -55,6 +63,10 @@ fun Sheets(vm: AppViewModel) {
         }
         Sheet.UNDER -> ColorPicker("Color de debajo", vm, emptyList()) { vm.under = it.id }
         Sheet.OVER -> ColorPicker("Color de encima", vm, emptyList()) { vm.over = it.id }
+        Sheet.CMP_BASE1 -> ColorPicker("Color de partida", vm, if (vm.cmpGoal == "libre") listOf(vm.cmpAdds[0]) else listOf("blanco", "negro")) { vm.chooseBase(0, it.id) }
+        Sheet.CMP_BASE2 -> ColorPicker("Color de partida", vm, listOf(vm.cmpAdds[1])) { vm.chooseBase(1, it.id) }
+        Sheet.CMP_ADD1 -> ColorPicker("Qué le añades", vm, listOf(vm.cmpBases[0])) { vm.chooseAdd(0, it.id) }
+        Sheet.CMP_ADD2 -> ColorPicker("Qué le añades", vm, listOf(vm.cmpBases[1])) { vm.chooseAdd(1, it.id) }
         Sheet.NONE -> {}
     }
 }
@@ -77,6 +89,7 @@ private fun Settings(vm: AppViewModel) {
         Soft("Opaco")
         Soft("Translúcido")
     }
+    Updates(vm.updates)
     PillButton("Volver a ver la bienvenida", vm::showWelcome, Modifier.fillMaxWidth())
     Row(
         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(role = Role.Button) { how = !how }
@@ -88,6 +101,43 @@ private fun Settings(vm: AppViewModel) {
     }
     if (how) {
         Soft("Usamos el modelo de Kubelka-Munk, que calcula cuánta luz absorbe la pintura. Es una aproximación: tus tubos pueden variar según la marca y el pigmento.")
+    }
+}
+
+@Composable
+private fun Updates(updates: Updater) {
+    Body("Actualizaciones", style = MaterialTheme.typography.titleMedium)
+    Soft(updates.text, Modifier.testTag("actualizaciones").semantics { liveRegion = LiveRegionMode.Polite })
+    when (updates.state) {
+        UpdateState.DOWNLOADING -> LinearProgressIndicator({ updates.percent / 100f }, Modifier.fillMaxWidth())
+        UpdateState.AVAILABLE, UpdateState.READY -> PillButton(
+            if (updates.state == UpdateState.READY) "Instalar" else "Actualizar ahora", updates::install, Modifier.fillMaxWidth(), primary = true,
+        )
+        UpdateState.FAILED -> PillButton("Volver a intentarlo", updates::install, Modifier.fillMaxWidth(), primary = true)
+        else -> PillButton("Buscar actualizaciones", { updates.check() }, Modifier.fillMaxWidth(), enabled = updates.state != UpdateState.CHECKING)
+    }
+}
+
+/** Aviso que aparece solo cuando la app encuentra una versión nueva por su cuenta. */
+@Composable
+fun UpdateNotice(updates: Updater, modifier: Modifier) {
+    val version = updates.release?.version
+    if (!updates.notice || version == null) return
+    val busy = updates.state == UpdateState.DOWNLOADING
+    Column(
+        modifier.padding(horizontal = 16.dp).widthIn(max = 440.dp).fillMaxWidth().clip(CardShape).background(Ui.sheet)
+            .border(1.dp, Ui.line, CardShape).padding(16.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        Arrangement.spacedBy(12.dp),
+    ) {
+        Body(if (updates.state == UpdateState.AVAILABLE) "Hay una versión nueva: la $version." else updates.text, style = MaterialTheme.typography.titleMedium)
+        if (busy) {
+            LinearProgressIndicator({ updates.percent / 100f }, Modifier.fillMaxWidth())
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                PillButton("Ahora no", { updates.notice = false }, Modifier.weight(1f))
+                PillButton(if (updates.state == UpdateState.READY) "Instalar" else "Actualizar", updates::install, Modifier.weight(1f), primary = true)
+            }
+        }
     }
 }
 

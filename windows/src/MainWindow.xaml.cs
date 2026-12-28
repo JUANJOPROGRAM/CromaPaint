@@ -49,6 +49,7 @@ public partial class MainWindow : Window
         }
 
         var core = Web.CoreWebView2;
+        var updates = new Updates(Data, message => core.PostWebMessageAsJson(JsonSerializer.Serialize(message)), Close);
         core.SetVirtualHostNameToFolderMapping(Host, Path.Combine(AppContext.BaseDirectory, "wwwroot"),
             CoreWebView2HostResourceAccessKind.DenyCors);
 #if !DEBUG
@@ -66,9 +67,14 @@ public partial class MainWindow : Window
         core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
         core.WebMessageReceived += (_, e) =>
         {
-            var light = e.TryGetWebMessageAsString() == "light";
-            UseTheme(light);
-            SaveTheme(light);
+            switch (e.TryGetWebMessageAsString())
+            {
+                case "light": UseTheme(true); SaveTheme(true); break;
+                case "dark": UseTheme(false); SaveTheme(false); break;
+                case "update:hello": _ = updates.HelloAsync(); break;
+                case "update:check": _ = updates.CheckAsync(); break;
+                case "update:install": _ = updates.InstallAsync(); break;
+            }
         };
         core.Navigate($"https://{Host}/index.html");
     }

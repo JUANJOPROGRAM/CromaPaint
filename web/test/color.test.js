@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { createWheel, curveToLinear, describe, difference, glaze, hexToLch, linearToHex, mix, recipe, reflectance } from '../app/js/color.js';
+import { blend, compare, matchLight, verdict } from '../app/js/compare.js';
+import { H, W, WetCanvas } from '../app/js/wet.js';
 import { analyze, renderView } from '../app/js/guide.js';
 import { buildStages, prepareStudio, shrink, PHASES, TECHNIQUES } from '../app/js/studio.js';
 import { samplePhoto } from './sample.js';
@@ -143,4 +145,57 @@ test('el cuadro terminado es fiel a la imagen con cualquier técnica', () => {
     assert.ok(gaps[4] < 4, `${id} en ${surface}: ${gaps.map((g) => g.toFixed(1))}`);
     for (let n = 2; n < 5; n++) assert.ok(gaps[n] < gaps[n - 1], `${id}: cada capa acerca a la foto (${gaps.map((g) => g.toFixed(1))})`);
   }
+});
+
+test('comparar: complementario y negro', () => {
+  const sides = [{ base: by.rojo, add: by.verde }, { base: by.rojo, add: by.negro }];
+  const light = (hex) => hexToLch(hex).light;
+  const [a, b] = compare(sides, 5, false);
+  assert.ok(light(b.hex) < light(a.hex) && light(a.hex) < light(by.rojo));
+  const [c, d] = compare(sides, 5, true);
+  assert.equal(c.hex, a.hex);
+  assert.ok(Math.abs(light(c.hex) - light(d.hex)) < 0.02 && d.parts < 5 && !d.missed);
+  // El negro no puede aclarar.
+  assert.equal(matchLight(by.violeta, by.negro, 0.9).parts, 0);
+  assert.equal(blend(by.rojo, by.verde, 0), by.rojo);
+  const named = [{ ...sides[0], ...a, name: 'verde', baseName: 'rojo' }, { ...sides[1], ...b, name: 'negro', baseName: 'rojo' }];
+  assert.equal(verdict(wheel, 'oscurecer', named, 5, false)[0], '**Con negro** queda más oscuro.');
+});
+
+test('lienzo: en fresco se mezcla, y más si se aprieta o se insiste', () => {
+  const box = new WetCanvas();
+  box.setColors(by.rojo, by.verde, content.white);
+  const pass = (pressure, times, clean = false) => {
+    for (let k = 0; k < times; k++) { box.begin(1, pressure, clean); box.stroke(180, 180, 300, 180); }
+    return box.look(240, 180);
+  };
+  const shares = [0, 1, 2].map((p) => { box.clear(); return pass(p, 1).share; });
+  assert.ok(shares[0] > 0.05 && shares[0] < shares[1] && shares[1] < shares[2] && shares[2] < 0.95, shares.join());
+  box.clear();
+  const [one, many] = [pass(1, 1).share, pass(1, 3).share];
+  assert.ok(many > one + 0.1, `${one} ${many}`);
+  // Un pincel limpio reparte la pintura: no añade.
+  const spread = () => { let [lo, hi] = [1, 0]; for (let y = 150; y <= 210; y++) { const s = box.share[y * W + 240]; lo = Math.min(lo, s); hi = Math.max(hi, s); } return hi - lo; };
+  box.clear();
+  pass(2, 1);
+  const total = () => box.share.reduce((sum, v, i) => sum + v * box.film[i], 0);
+  const had = total();
+  const before = spread();
+  for (let k = 0; k < 2; k++) { box.begin(1, 1, true); box.stroke(240, 120, 240, 240); box.stroke(240, 240, 240, 120); }
+  assert.ok(spread() < before * 0.75, `${before} ${spread()}`);
+  assert.ok(Math.abs(total() - had) / had < 0.3, `${had} ${total()}`);
+  box.clear();
+  box.begin(1, 1, true); box.stroke(180, 180, 300, 180);
+  assert.equal(box.look(240, 180).share, 0);
+  assert.ok(spread() === 0);
+});
+
+test('lienzo: en seco cada pasada suma una capa y lo de abajo no se mueve', () => {
+  const box = new WetCanvas();
+  box.wet = false;
+  box.setColors(by.rojo, by.verde, content.white);
+  const coats = [1, 2, 3].map(() => { box.begin(1, 1); box.stroke(180, 180, 300, 180); return box.look(240, 180).coat; });
+  assert.ok(coats[0] > 0.05 && coats[1] > coats[0] * 1.6 && coats[2] > coats[1]);
+  assert.ok(box.share.every((v) => v === 0));
+  assert.equal(box.coat[(H - 1) * W], 0);
 });

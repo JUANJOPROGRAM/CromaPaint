@@ -1,68 +1,26 @@
-import { glaze, mix } from '../color.js';
+import { bytesToHex, glaze } from '../color.js';
+import { H, W, WetCanvas } from '../wet.js';
 import { el, icon, paintSwatch, chip, choices, pickColor } from '../ui.js';
 
-const W = 480;
-const H = 360;
-const STEPS = 64;
-const SIZES = [{ id: 'fino', name: 'Fino', r: 14 }, { id: 'medio', name: 'Medio', r: 26 }, { id: 'ancho', name: 'Ancho', r: 42 }];
-
-/** Huella del pincel: borde suave y cerdas. Siempre la misma para cada tamaño. */
-function makeStamp(radius) {
-  let seed = radius * 7919;
-  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const size = radius * 2 + 1;
-  const row = Math.ceil(size / 4) + 2;
-  const grain = Array.from({ length: row * row }, random);
-  const at = (x, y) => grain[y * row + x];
-  // Ruido suavizado: cerdas sin cuadrícula.
-  const hairAt = (x, y) => {
-    const [i, j] = [Math.floor(x / 4), Math.floor(y / 4)];
-    const [u, v] = [x / 4 - i, y / 4 - j];
-    return (at(i, j) * (1 - u) + at(i + 1, j) * u) * (1 - v) + (at(i, j + 1) * (1 - u) + at(i + 1, j + 1) * u) * v;
-  };
-  const data = new Float32Array(size * size);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const d = Math.hypot(x - radius, y - radius) / radius;
-    if (d >= 1) continue;
-    const hair = hairAt(x, y);
-    data[y * size + x] = Math.min((1 - d * d) * 1.6, 1) * (0.15 + 1.1 * hair * hair);
-  }
-  return { radius, size, data };
-}
+const SIZES = [{ id: 'fino', name: 'Fino' }, { id: 'medio', name: 'Medio' }, { id: 'ancho', name: 'Ancho' }];
+const FORCES = [{ id: 'suave', name: 'Suave' }, { id: 'media', name: 'Media' }, { id: 'fuerte', name: 'Fuerte' }];
+const indexIn = (list, id) => list.findIndex((o) => o.id === id);
 
 export function createCanvasMode(ctx) {
   let base = 'rojo';
   let top = 'verde';
-  let mode = 'dry';
-  let brush = 'medio';
+  let mode = 'wet';
+  let brush = 1;
+  let pressure = 1;
+  let clean = false;
   const hex = (id) => ctx.colors.get(id).hex;
-  const stamps = new Map(SIZES.map((s) => [s.id, makeStamp(s.r)]));
+  const paintbox = new WetCanvas();
 
   const canvas = el('canvas', { width: W, height: H, class: 'paint-canvas', role: 'img' });
   const context = canvas.getContext('2d');
   const image = context.createImageData(W, H);
-  const thickness = new Float32Array(W * H);
-  const covered = new Uint8Array(W * H);
-  // El color de abajo ocupa el centro, con el borde algo irregular.
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const wobbleX = 4 * Math.sin(y / 17) + 2 * Math.sin(y / 5);
-    const wobbleY = 4 * Math.sin(x / 23) + 2 * Math.sin(x / 7);
-    covered[y * W + x] = Math.abs(x - W / 2) < W * 0.33 + wobbleX && Math.abs(y - H / 2) < H * 0.33 + wobbleY ? 1 : 0;
-  }
-  let tables;
   let dirty = null;
   let frame = 0;
-
-  function makeTables() {
-    const under = hex(base);
-    const over = hex(top);
-    const bytes = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-    const table = (fn) => Array.from({ length: STEPS }, (_, k) => bytes(fn(k / (STEPS - 1))));
-    tables = [
-      table((t) => mix([{ hex: ctx.content.white, parts: (1 - t) ** 2 }, { hex: over, parts: 1 - (1 - t) ** 2 }])),
-      table((t) => (mode === 'dry' ? glaze(under, over, t * t * 5) : mix([{ hex: under, parts: 1 - 0.85 * t }, { hex: over, parts: 0.85 * t }]))),
-    ];
-  }
 
   function paint() {
     frame = 0;
@@ -71,10 +29,7 @@ export function createCanvasMode(ctx) {
     dirty = null;
     for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
       const i = y * W + x;
-      const color = tables[covered[i]][Math.round(thickness[i] * (STEPS - 1))];
-      image.data[i * 4] = color[0];
-      image.data[i * 4 + 1] = color[1];
-      image.data[i * 4 + 2] = color[2];
+      paintbox.color(i, image.data, i * 4);
       image.data[i * 4 + 3] = 255;
     }
     context.putImageData(image, 0, 0, x0, y0, x1 - x0, y1 - y0);
@@ -86,43 +41,34 @@ export function createCanvasMode(ctx) {
   }
   const all = () => touch(0, 0, W, H);
 
-  function dab(cx, cy, flow) {
-    const { radius, size, data } = stamps.get(brush);
-    const left = Math.round(cx) - radius;
-    const up = Math.round(cy) - radius;
-    const x0 = Math.max(left, 0);
-    const y0 = Math.max(up, 0);
-    const x1 = Math.min(left + size, W);
-    const y1 = Math.min(up + size, H);
-    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
-      const a = data[(y - up) * size + (x - left)];
-      if (!a) continue;
-      const i = y * W + x;
-      thickness[i] += Math.min(a * flow, 1) * (1 - thickness[i]);
-    }
-    touch(x0, y0, x1, y1);
+  /** Dice qué ha salido donde acabas de pintar. */
+  const read = el('p', { class: 'readout', 'aria-live': 'polite' });
+  function tell(x, y) {
+    const spot = paintbox.look(x, y);
+    if (!spot) return;
+    const color = bytesToHex(...spot.rgb);
+    const [under, over] = [base, top].map((id) => ctx.colors.get(id).name.toLowerCase());
+    let what;
+    if (mode === 'wet') {
+      const part = Math.round(spot.share * 100);
+      what = spot.film < 0.08 ? 'Aquí casi no hay pintura' : `${100 - part} % de ${under} y ${part} % de ${over}`;
+    } else if (spot.coat < 0.02) what = 'Aquí no has pintado';
+    else what = `Capa ${spot.coat < 0.15 ? 'muy fina' : spot.coat < 0.45 ? 'fina' : spot.coat < 1.2 ? 'media' : 'gruesa'} de ${over}${spot.onBase ? ` sobre ${under}` : ''}`;
+    read.replaceChildren(paintSwatch(color, 'big'), el('span', {}, el('strong', { text: ctx.describe(color) }), el('small', { class: 'muted', text: what })));
   }
-  function stroke(from, to, flow = 0.13) {
-    const spacing = stamps.get(brush).radius / 5;
-    const length = Math.hypot(to[0] - from[0], to[1] - from[1]);
-    const count = Math.max(1, Math.round(length / spacing));
-    for (let k = 1; k <= count; k++) dab(from[0] + ((to[0] - from[0]) * k) / count, from[1] + ((to[1] - from[1]) * k) / count, flow);
-  }
-  /** Pincelada de muestra: cruza del blanco al color de abajo. */
+  /** Pincelada de muestra. */
   function sample(offset = 0) {
-    let previous = null;
-    for (let i = 0; i <= 40; i++) {
-      const f = i / 40;
-      const next = [40 + 400 * f, H * 0.62 + offset - 90 * f + 22 * Math.sin(f * 7)];
-      if (previous) stroke(previous, next, 0.16 - 0.09 * f);
-      previous = next;
-    }
+    paintbox.sample(offset, brush, pressure, clean);
+    all();
+    tell(W / 2, H * 0.62 + offset - 45 + 22 * Math.sin(3.5));
   }
 
   const where = (event) => {
     const box = canvas.getBoundingClientRect();
     return [((event.clientX - box.left) / box.width) * W, ((event.clientY - box.top) / box.height) * H];
   };
+  /** Solo los lápices dicen cuánto se aprieta; con el dedo o el ratón manda «Presión». */
+  const force = (event) => (event.pointerType === 'pen' && event.pressure ? 0.3 + 1.4 * event.pressure : 1);
   let pointer = null;
   let previous;
   canvas.addEventListener('pointerdown', (event) => {
@@ -130,7 +76,8 @@ export function createCanvasMode(ctx) {
     pointer = event.pointerId;
     canvas.setPointerCapture(pointer);
     previous = where(event);
-    dab(...previous, 0.3);
+    paintbox.begin(brush, pressure, clean);
+    touch(...paintbox.dab(...previous, force(event)));
   });
   canvas.addEventListener('pointermove', (event) => {
     if (event.pointerId !== pointer) return;
@@ -139,11 +86,11 @@ export function createCanvasMode(ctx) {
       const next = where(e);
       // Los tramos muy cortos se juntan para que la carga no dependa de la velocidad del puntero.
       if (Math.hypot(next[0] - previous[0], next[1] - previous[1]) < 3) continue;
-      stroke(previous, next);
+      touch(...paintbox.stroke(...previous, ...next, force(e)));
       previous = next;
     }
   });
-  const end = (event) => { if (event.pointerId === pointer) pointer = null; };
+  const end = (event) => { if (event.pointerId !== pointer) return; pointer = null; tell(...previous); };
   canvas.addEventListener('pointerup', end);
   canvas.addEventListener('pointercancel', end);
 
@@ -166,7 +113,7 @@ export function createCanvasMode(ctx) {
     );
     note.textContent = ctx.content.layerIntro[mode];
     canvas.setAttribute('aria-label', `Lienzo para pintar: ${ctx.colors.get(top).name} encima de ${ctx.colors.get(base).name}`);
-    makeTables();
+    paintbox.setColors(hex(base), hex(top), ctx.content.white);
     all();
     const order = (a, b) => el('div', { class: 'order' },
       el('h3', { text: `${ctx.colors.get(a).name} y luego ${ctx.colors.get(b).name.toLowerCase()}` }),
@@ -174,19 +121,34 @@ export function createCanvasMode(ctx) {
     compare.replaceChildren(order(base, top), order(top, base));
   }
 
+  const load = choices([{ id: 'pintura', name: 'Con pintura' }, { id: 'limpio', name: 'Solo mezclar' }], 'pintura', (id) => { clean = id === 'limpio'; }, { label: 'Qué lleva el pincel' });
+  const loadRow = el('div', { class: 'tool-row' }, el('span', { class: 'muted', text: 'El pincel va' }), load);
+  const row = (label, group) => el('div', { class: 'tool-row' }, el('span', { class: 'muted', text: label }), group);
   const tools = el('div', { class: 'tools' },
-    choices(SIZES, brush, (id) => { brush = id; }, { label: 'Tamaño del pincel' }),
+    row('Tamaño', choices(SIZES, SIZES[brush].id, (id) => { brush = indexIn(SIZES, id); }, { label: 'Tamaño del pincel' })),
+    row('Presión', choices(FORCES, FORCES[pressure].id, (id) => { pressure = indexIn(FORCES, id); }, { label: 'Presión del pincel' })),
+    loadRow,
     el('button', { type: 'button', class: 'button small', text: 'Dar pincelada', onclick: () => sample([-70, 40, -20, 70, 0][strokes++ % 5]) }),
-    el('button', { type: 'button', class: 'button small', text: 'Limpiar', onclick: () => { thickness.fill(0); all(); } }));
+    el('button', { type: 'button', class: 'button small', text: 'Limpiar', onclick: () => { paintbox.clear(); read.replaceChildren(el('span', { class: 'muted', text: 'Pinta y te digo qué color sale.' })); all(); } }));
+
+  function setMode(id) {
+    mode = id;
+    paintbox.wet = id === 'wet';
+    // En seco no hay nada que remover: el pincel siempre lleva pintura.
+    loadRow.hidden = id !== 'wet';
+    if (id !== 'wet') { clean = false; load.set('pintura'); }
+    paintbox.clear();
+    refresh();
+    sample();
+  }
 
   const root = el('div', { class: 'canvas-grid' },
     el('article', { class: 'card setup' }, who,
-      choices([{ id: 'wet', name: 'Fresco' }, { id: 'dry', name: 'Seco' }], mode, (id) => { mode = id; refresh(); }, { label: 'Estado de la pintura de abajo' }),
+      choices([{ id: 'wet', name: 'Fresco' }, { id: 'dry', name: 'Seco' }], mode, setMode, { label: 'Estado de la pintura de abajo' }),
       note),
-    el('div', { class: 'board' }, canvas, tools),
+    el('div', { class: 'board' }, canvas, read, tools),
     el('article', { class: 'card order-card' }, el('h2', { text: 'El orden importa' }), el('p', { class: 'muted', text: 'Los mismos dos colores, con la capa de abajo ya seca.' }), compare));
 
-  refresh();
-  sample();
+  setMode(mode);
   return { el: root };
 }

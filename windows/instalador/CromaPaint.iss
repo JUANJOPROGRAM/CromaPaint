@@ -1,5 +1,7 @@
 ; Instalador de CromaPaint para Windows. Lo compila crear-instalador.ps1.
-#define Version "1.1.0"
+#ifndef Version
+#define Version "1.2.0"
+#endif
 [Setup]
 AppId={{6C1B0B52-6E0B-4B63-9E0C-3E0B7C2D51A7}
 AppName=CromaPaint
@@ -33,3 +35,10 @@ Name: "{autoprograms}\CromaPaint"; Filename: "{app}\CromaPaint.exe"
 Name: "{autodesktop}\CromaPaint"; Filename: "{app}\CromaPaint.exe"; Tasks: desktopicon
 [Run]
 Filename: "{app}\CromaPaint.exe"; Description: "{cm:LaunchProgram,CromaPaint}"; Flags: nowait postinstall skipifsilent
+; Al actualizar desde la propia app, se vuelve a abrir sola.
+Filename: "{app}\CromaPaint.exe"; Flags: nowait; Check: FromApp
+[Code]
+function FromApp: Boolean;
+begin
+  Result := WizardSilent and (ExpandConstant('{param:ABRIR|0}') = '1');
+end;

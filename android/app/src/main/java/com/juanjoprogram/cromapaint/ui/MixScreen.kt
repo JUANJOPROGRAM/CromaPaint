@@ -51,10 +51,12 @@ fun MixScreen(vm: AppViewModel) {
         return
     }
     val toggle: @Composable () -> Unit = {
-        Segmented(listOf("En la paleta", "En el lienzo"), vm.mixMode, { vm.mixMode = it })
+        Segmented(listOf("En la paleta", "En el lienzo", "Comparar"), vm.mixMode, { vm.mixMode = it })
     }
     if (vm.mixMode == 1) {
         CanvasScreen(vm, toggle)
+    } else if (vm.mixMode == 2) {
+        CompareScreen(vm, toggle)
     } else {
         Screen("Mezclar", first = { toggle(); Result(vm) }, second = { Explanation(vm) })
     }

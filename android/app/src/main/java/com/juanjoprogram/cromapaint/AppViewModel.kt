@@ -29,7 +29,7 @@ import com.juanjoprogram.cromapaint.core.buildStages
 import com.juanjoprogram.cromapaint.core.renderView
 import com.juanjoprogram.cromapaint.core.parseContent
 import com.juanjoprogram.cromapaint.core.paintRecipe
-import com.juanjoprogram.cromapaint.paint.LayerCanvas
+import com.juanjoprogram.cromapaint.paint.WetCanvas
 import com.juanjoprogram.cromapaint.paint.MAX_SIDE
 import com.juanjoprogram.cromapaint.paint.decodePhoto
 import com.juanjoprogram.cromapaint.paint.SAMPLES
@@ -45,7 +45,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Hoja abierta sobre la pantalla. */
-enum class Sheet { NONE, SETTINGS, WELCOME, ADD_PAINT, UNDER, OVER }
+enum class Sheet { NONE, SETTINGS, WELCOME, ADD_PAINT, UNDER, OVER, CMP_BASE1, CMP_BASE2, CMP_ADD1, CMP_ADD2 }
 
 /** Estado de Compose que además sobrevive a que el sistema cierre la app. */
 private class Saved<T : Any>(private val handle: SavedStateHandle, private val key: String, initial: T) :
@@ -87,10 +87,56 @@ class AppViewModel(application: Application, handle: SavedStateHandle) : Android
     var mixMode by Saved(handle, "mixMode", 0)
     var under by Saved(handle, "under", "rojo")
     var over by Saved(handle, "over", "verde")
-    var wet by Saved(handle, "wet", false)
+    var wet by Saved(handle, "wet", true)
     var brush by Saved(handle, "brush", 1)
+    var pressure by Saved(handle, "pressure", 1)
+    /** Pincel limpio: solo mezcla lo que ya hay en el lienzo. */
+    var cleanBrush by Saved(handle, "cleanBrush", false)
     var strokes = 0
-    val canvas by lazy { LayerCanvas() }
+    val canvas by lazy { WetCanvas() }
+
+    // Comparar. Los pares se guardan como "id,id".
+    var cmpGoal by Saved(handle, "cmpGoal", "oscurecer")
+        private set
+    private var cmpBaseText by Saved(handle, "cmpBases", "rojo,rojo")
+    private var cmpAddText by Saved(handle, "cmpAdds", "verde,negro")
+    val cmpBases: List<String> get() = cmpBaseText.split(",")
+    val cmpAdds: List<String> get() = cmpAddText.split(",")
+    var cmpParts by Saved(handle, "cmpParts", 5)
+    var cmpSame by Saved(handle, "cmpSame", false)
+
+    /** Lo que propone cada objetivo para ese color de partida. */
+    private fun proposal(goal: String, base: String): String {
+        val wheel = book.content.wheel
+        val at = wheel.indexOfFirst { it.id == base }
+        val opposite = wheel[(at + 6) % 12].id
+        return when (goal) {
+            "aclarar" -> "blanco," + if (base == "amarillo") "amarillo-naranja" else "amarillo"
+            "apagar" -> "$opposite,${wheel[(at + 1) % 12].id}"
+            else -> "$opposite,negro"
+        }
+    }
+
+    fun chooseGoal(goal: String) {
+        cmpGoal = goal
+        if (goal != "libre") chooseBase(0, cmpBases[0].takeIf { id -> book.content.wheel.any { it.id == id } } ?: "rojo")
+    }
+
+    fun chooseBase(side: Int, id: String) {
+        if (cmpGoal == "libre") {
+            cmpBaseText = if (side == 0) "$id,${cmpBases[1]}" else "${cmpBases[0]},$id"
+        } else {
+            cmpBaseText = "$id,$id"
+            cmpAddText = proposal(cmpGoal, id)
+        }
+    }
+
+    fun chooseAdd(side: Int, id: String) {
+        cmpAddText = if (side == 0) "$id,${cmpAdds[1]}" else "${cmpAdds[0]},$id"
+    }
+
+    /** Versiones nuevas de la app. */
+    val updates = Updater(application, viewModelScope)
 
     // Pintar.
     var photo by Saved(handle, "photo", "")

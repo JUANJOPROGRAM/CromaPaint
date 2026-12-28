@@ -156,7 +156,7 @@ fun Pocket(
                     // Con el cuadro acercado, un velo separa los mandos de lo que pasa por detrás.
                     val veil = Ui.bg.copy(alpha = 0.86f)
                     Column(
-                        Modifier.align(Alignment.BottomEnd).width(if (lying) across - half else minOf(across, 640.dp))
+                        Modifier.align(if (lying) Alignment.BottomEnd else Alignment.BottomCenter).width(if (lying) across - half else minOf(across, 640.dp))
                             .onSizeChanged { dock = with(density) { it.height.toDp() } }
                             .enter(2, studio, 40.dp)
                             .alpha(1f - 0.65f * calm)
@@ -176,7 +176,8 @@ fun Pocket(
                         // Entre los círculos: dónde estás y el atajo a la mezcla y los consejos.
                         Box(
                             Modifier.fillMaxWidth().heightIn(min = ORB)
-                                .padding(start = (if (lying) 8.dp else EDGE + start) + 122.dp, end = EDGE + end + 60.dp),
+                                // Centrado en la pantalla, no en el hueco que dejan dos círculos a un lado y uno al otro.
+                                .padding(horizontal = 134.dp),
                             Alignment.Center,
                         ) {
                             Here(vm, studio) {
@@ -257,13 +258,13 @@ private fun Here(vm: AppViewModel, studio: Studio, down: () -> Unit) {
         Alignment.CenterHorizontally,
     ) {
         Text(
-            if (studio.busy) "Preparando las capas…" else if (studio.painting) "$name · ${studio.at} de ${LAST - 1}" else name,
+            if (studio.busy) "Preparando las capas…" else if (studio.painting) "$name ${studio.at}/${LAST - 1}" else name,
             color = Ui.onGlass, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                if (studio.painting) "Mezcla y consejos" else "Consejos",
+                "Consejos",
                 Modifier.weight(1f, fill = false), color = Ui.onGlassSoft, style = MaterialTheme.typography.bodySmall,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )

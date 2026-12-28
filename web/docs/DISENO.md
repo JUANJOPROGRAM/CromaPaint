@@ -155,3 +155,21 @@ El usuario probó el efecto genio y la barra de pasos del móvil (1.4) y no le g
 - Con el cuadro acercado llena la pantalla y un velo separa los mandos. Al pintar, los mandos se atenúan.
 
 **Cristal propio (iPhone, 1.5.1).** Nunca se retira para siempre. Si va lento, se dibuja menos a menudo (una cuarta parte del tiempo como mucho, y casi nada mientras se pinta). Si iOS le quita la memoria a WebGL, se rehace; mientras tanto queda el desenfoque del navegador. Al salir del cuadro se sueltan sus lienzos (`Painter.release`).
+
+## Versión 1.6: Comparar y actualizaciones
+**Mezclar → Comparar.** Dos mezclas lado a lado, con las muestras tocándose y el color de partida encima.
+- Objetivos: Oscurecer (complementario o negro), Aclarar (blanco o amarillo), Apagar (contrario o vecino) y Libre (las cuatro pinturas a elección). Todo se puede cambiar.
+- Un solo control mueve las dos: de 0 a 10 partes por cada 10 del color de partida.
+- «Misma cantidad» o «Misma claridad». Con la segunda se busca cuánto hay que añadir en la mezcla 2 para igualar la claridad de la 1: así solo queda la diferencia de tono.
+- «Qué cambia» sale siempre del cálculo (`js/compare.js`), nunca de una frase fija: el negro no siempre queda más gris ni el complementario siempre oscurece.
+- Bola con la mezcla en la sombra (o en la luz, si aclara) y escala de menos a más.
+
+**Actualizaciones.** En la web no hacen falta. En Windows y Android la app pregunta a GitHub, como mucho una vez al día, cuál es la última versión; avisa, descarga, comprueba la huella SHA-256 e instala. También a mano, en Ajustes. No se envía ningún dato del usuario. Los archivos de cada publicación deben llamarse `CromaPaint-Windows-X.Y.Z.exe` y `CromaPaint-Android-X.Y.Z.apk`.
+
+**Lienzo (1.6.1).** Los dos colores se mezclan de verdad (`js/wet.js`).
+- Fresco: el pincel lleva pintura, recoge la de abajo, la arrastra y se ensucia. «Solo mezclar» usa el pincel limpio: no añade, solo reparte.
+- Seco: lo de abajo no se mueve; cada pasada suma una capa transparente.
+- «Presión» (Suave, Media, Fuerte) cambia cuánta pintura se intercambia o el grosor de cada pasada. Un lápiz con presión, además, la aplica en cada punto.
+- Bajo el lienzo se lee qué ha salido donde se acaba de pintar: nombre del color y proporción.
+
+**Centrado.** En Pintar, los mandos de abajo van centrados en la pantalla también en tablet, y el texto entre los círculos se centra respecto a la pantalla, no respecto al hueco libre.

@@ -35,6 +35,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -60,6 +62,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.juanjoprogram.cromapaint.ui.glass.GlassBackdrop
 import com.juanjoprogram.cromapaint.ui.glass.GlassTabBarSpace
 import com.juanjoprogram.cromapaint.ui.glass.liquidGlass
@@ -160,7 +163,7 @@ fun GlassButton(icon: ImageVector, label: String, backdrop: GlassBackdrop, onCli
 }
 
 @Composable
-fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, tight: Boolean = false) {
     Row(
         modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(ControlShape).background(Ui.segmentTrack).padding(2.dp)
             .selectableGroup(),
@@ -175,10 +178,18 @@ fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, mod
                     .clip(RoundedCornerShape(14.dp))
                     .background(if (i == selected) Ui.segmentOn else Ui.none)
                     .selectable(selected = i == selected, role = Role.RadioButton, onClick = { onSelect(i) })
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = if (tight) 2.dp else 8.dp, vertical = 4.dp),
                 Alignment.Center,
             ) {
-                Text(label, color = Ui.text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                if (tight) {
+                    // Palabras sueltas: antes que partirse, encogen.
+                    BasicText(
+                        label, style = MaterialTheme.typography.labelMedium.copy(color = Ui.text, textAlign = TextAlign.Center), maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(9.sp, MaterialTheme.typography.labelMedium.fontSize, 0.5.sp),
+                    )
+                } else {
+                    Text(label, color = Ui.text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
+                }
             }
         }
     }

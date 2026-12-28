@@ -233,6 +233,42 @@ input[type='range'].glass-slider { height: 44px; }
 .dots { display: flex; }
 .dots .dot { width: 26px; height: 26px; margin-right: -6px; }
 
+/* ---------- actualizaciones (Windows) ---------- */
+.updates { display: flex; flex-direction: column; gap: 10px; }
+progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.update-notice { position: fixed; right: 20px; bottom: 20px; z-index: 40; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 40px); padding: 10px 10px 10px 20px; border-radius: 24px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line), 0 12px 36px rgb(0 0 0 / 0.35); font-weight: 600; }
+.update-notice[hidden] { display: none; }
+.update-notice.busy { padding: 16px 20px; }
+.update-notice.busy button { display: none; }
+
+/* ---------- comparar ---------- */
+/* Las muestras se tocan: es la única forma de ver bien la diferencia. */
+.versus { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border-radius: 20px; box-shadow: var(--shade); }
+.versus-block { display: flex; flex-direction: column; justify-content: flex-end; min-width: 0; height: 148px; padding: 12px 14px; line-height: 20px; transition: background-color 0.2s; }
+.versus-block.base { height: 56px; justify-content: center; }
+.versus-block.wide { grid-column: 1 / -1; }
+.versus-block strong::first-letter { text-transform: uppercase; }
+.versus-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.versus-pick:not(.free) > :first-child { grid-column: 1 / -1; }
+.versus-pick .row-button { min-width: 0; padding: 8px 10px; gap: 10px; }
+.versus-pick .dot.big { flex: none; width: 36px; height: 36px; }
+.versus-pick .icon { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.pick-text { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 18px; overflow-wrap: anywhere; }
+.pick-text small { font-weight: 400; }
+.small { font-size: 13px; line-height: 18px; }
+.ladders { display: grid; gap: 6px; }
+.ladder { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.ladder button { display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; border-radius: 12px; background: none; }
+.ladder span { width: 100%; height: 46px; }
+.ladder span:first-child { border-radius: 12px 12px 0 0; }
+.ladder span:nth-child(2) { border-radius: 0 0 12px 12px; }
+.ladder small { margin-top: 4px; padding: 0 7px; border-radius: 99px; color: var(--muted); }
+.ladder button[aria-pressed='true'] small { background: var(--text); color: var(--bg); font-weight: 700; }
+.balls { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.balls figure { margin: 0; text-align: center; }
+.ball { display: block; width: min(100%, 150px); margin: 0 auto 6px; }
+@media (max-width: 420px) { .segmented.goals button { padding: 4px 2px; font-size: 14px; } .versus-pick:not(.free) > :not(:first-child) .icon, .versus-pick.free .icon { display: none; } }
+
 /* ---------- lienzo ---------- */
 .canvas-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
 .board { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
@@ -244,7 +280,14 @@ input[type='range'].glass-slider { height: 44px; }
 .layer-button strong { font-size: 15px; }
 .paint-canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; border-radius: 26px; touch-action: none; cursor: crosshair; }
 .tools { display: flex; flex-wrap: wrap; gap: 8px; }
-.tools .segmented { flex: 1 1 100%; }
+.tool-row { display: flex; flex: 1 1 100%; align-items: center; gap: 12px; }
+.tool-row[hidden] { display: none; }
+.tool-row > span { flex: none; width: 78px; font-size: 14px; line-height: 18px; }
+.tool-row .segmented { flex: 1; min-width: 0; }
+.readout { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; border-radius: 16px; background: var(--surface); }
+.readout .dot.big { flex: none; width: 40px; height: 40px; }
+.readout > span:last-child { display: flex; flex-direction: column; line-height: 20px; }
+.readout strong::first-letter { text-transform: uppercase; }
 .tools .button { flex: 1; }
 .compare { display: flex; flex-direction: column; gap: 16px; }
 .order { display: flex; flex-direction: column; gap: 8px; }
@@ -364,6 +407,9 @@ input[type='range'].glass-slider { height: 44px; }
 .coach-text { margin-top: 2px; font-size: 15px; line-height: 20px; color: var(--soft); }
 .ready .coach-text { color: var(--glass-text); font-weight: 600; }
 .wells { position: relative; display: flex; gap: 4px; margin: 0 -16px; padding: 2px 14px; overflow-x: auto; scrollbar-width: none; }
+/* Si caben todos, quedan en el centro; si no, se deslizan desde el primero. */
+.wells > :first-child { margin-left: auto; }
+.wells > :last-child { margin-right: auto; }
 .wells button { flex: none; display: grid; place-items: center; width: 52px; height: 52px; padding: 0; border: 0; border-radius: 50%; background: none; }
 .wells button i { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--paint); color: var(--ink); font-style: normal; font-size: 15px; font-weight: 700; box-shadow: inset 0 0 0 1px var(--rim), inset 0 -5px 8px rgb(0 0 0 / 0.14), inset 0 4px 6px rgb(255 255 255 / 0.22); transition: transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .wells button[aria-checked='true'] i { transform: scale(1.12); outline: 3px solid var(--glass-text); outline-offset: 2px; }
@@ -581,7 +627,7 @@ dialog.sheet.settings::backdrop { background: rgb(0 0 0 / 0.25); }
   .dock .chooser { gap: 10px; }
   .dock .chooser .muted { display: none; }
   .dock .segmented { background: var(--pane); }
-  .here { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; height: var(--orb); margin: 0 60px 0 122px; padding: 0 4px; border: 0; background: none; font-size: 13px; line-height: 17px; }
+  .here { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; height: var(--orb); margin: 0 120px; padding: 0; border: 0; background: none; font-size: 13px; line-height: 17px; }
   .here strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 15px; line-height: 20px; white-space: nowrap; }
   .here > span { display: flex; align-items: center; gap: 4px; color: var(--soft); white-space: nowrap; }
   .here .icon { width: 14px; height: 14px; stroke-width: 2.4; }
@@ -681,7 +727,7 @@ dialog.sheet.settings::backdrop { background: rgb(0 0 0 / 0.25); }
   /* Con el cuadro entero no hay nada detrás de los mandos que doblar: la lente solo trabaja al acercar. */
   .studio:not(.near) .liquid-glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--pane); box-shadow: var(--edge); }
   .side { height: 100%; min-height: 0; gap: 16px; }
-  .panel-body { flex: 0 1 auto; min-height: 0; margin: -8px; padding: 8px; overflow-y: auto; scrollbar-width: none; }
+  .panel-body { flex: 0 1 auto; width: calc(100% + 16px); min-height: 0; margin: -8px; padding: 8px; overflow-y: auto; scrollbar-width: none; }
   .panel-body > * { flex: none; }
   .tips { display: flex; flex: 1 1 0; flex-direction: column; gap: 4px; width: 100%; min-height: 26%; padding: 18px 20px 0; border-radius: 28px; background: var(--pane); box-shadow: var(--edge), 0 8px 26px rgb(0 0 0 / 0.16); color: var(--glass-text); }
   .tips .lesson { flex: 1; align-content: start; gap: 0; min-height: 0; margin: 0 -20px; padding: 0 20px 20px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--off) transparent; -webkit-mask: linear-gradient(transparent, #000 14px calc(100% - 28px), transparent); mask: linear-gradient(transparent, #000 14px calc(100% - 28px), transparent); }
@@ -694,7 +740,7 @@ dialog.sheet.settings::backdrop { background: rgb(0 0 0 / 0.25); }
   .crafts { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; }
   .panel { flex: 0 1 auto; min-height: 0; padding: 20px; }
   .panel .wells { flex-wrap: wrap; gap: 2px 0; margin: 0 -4px; padding: 2px 0; }
-  .panel .wells button { width: 46px; height: 48px; }
+  .panel .wells button { width: 46px; height: 48px; margin: 0; }
   .actions { flex-wrap: wrap; }
   .actions .button { flex: 1 1 130px; }
   .actions .primary { flex-basis: 100%; }

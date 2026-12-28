@@ -67,7 +67,8 @@ class AppTest {
         override fun before() {
             val context = ApplicationProvider.getApplicationContext<Context>()
             context.getSharedPreferences("cromapaint", Context.MODE_PRIVATE)
-                .edit().putBoolean("welcome", true).putString("tema", "oscuro").commit()
+                .edit().putBoolean("welcome", true).putString("tema", "oscuro")
+                .putLong("ultima-busqueda", System.currentTimeMillis()).commit()
             // Sin animaciones: la demostración y el rayado no dejan de moverse nunca.
             Settings.Global.putFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 0f)
         }
@@ -764,8 +765,18 @@ class AppTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [31], qualifiers = "es-w411dp-h891dp-xhdpi")
 class BlurTest {
+    private val compose = createAndroidComposeRule<MainActivity>()
+
+    // Sin buscar actualizaciones: las pruebas no salen a la red.
+    private val prefs = object : ExternalResource() {
+        override fun before() {
+            ApplicationProvider.getApplicationContext<Context>().getSharedPreferences("cromapaint", Context.MODE_PRIVATE)
+                .edit().putLong("ultima-busqueda", System.currentTimeMillis()).commit()
+        }
+    }
+
     @get:Rule
-    val compose = createAndroidComposeRule<MainActivity>()
+    val rules: RuleChain = RuleChain.outerRule(prefs).around(compose)
 
     @Test
     fun arrancaConLaBienvenida() {
