@@ -407,5 +407,14 @@ export class Painter {
     if (at === this.at) this.show(at);
   }
 
+  /** Suelta los lienzos guardados: en iPhone la memoria para dibujos es poca y tarda en liberarse sola. */
+  release() {
+    this.stop();
+    const held = [...this.images, ...this.layers.flatMap((layer) => layer.zones.map((zone) => zone?.canvas))];
+    held.forEach((canvas) => { if (canvas) canvas.width = canvas.height = 0; });
+    this.images = [];
+    this.layers = [];
+  }
+
   clearAll() { this.stop(); this.layers.forEach((layer) => layer.done.fill(false)); }
 }

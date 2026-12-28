@@ -1,6 +1,7 @@
 // Iconos propios, dibujados como trazos de 24 x 24.
 package com.juanjoprogram.cromapaint.ui
 
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -22,7 +23,16 @@ private fun icon(name: String, path: String): ImageVector =
 object Icons {
     val Wheel = icon("wheel", "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 8.5a3.5 3.5 0 1 0 0 7a3.5 3.5 0 1 0 0-7M12 3v5.5M12 15.5V21M4.2 7.5l4.8 2.8M15 13.8l4.8 2.7M19.8 7.5L15 10.3M9 13.8l-4.8 2.7")
     val Mix = icon("mix", "M9 4.500a6 6 0 1 0 0 12a6 6 0 1 0 0-12M15 7.500a6 6 0 1 0 0 12a6 6 0 1 0 0-12")
-    val Brush = icon("brush", "M20 4l-8.5 8.5M14 3.500L20.500 10M11.500 12.500c-2-1-4.5 0-5 2.500c-.4 2-1.500 3.500-3 4c2 1.500 7 2 8.500-1.500c.8-2 .5-3.500-.5-5")
+    val Brush = icon("brush", "M20.5 3.5c-4 1 -8.5 5 -10.5 8.5l2 2c3.5 -2 7.5 -6.5 8.5 -10.5zM9 13.5c-2.5 0 -3.5 1.7 -3.8 3.5c-0.2 1.3 -1 2.3 -2.2 2.8c1.5 0.8 6.8 1.5 7.8 -2.5c0.3 -1.3 -0.3 -2.5 -1.8 -3.8z")
+
+    /** El pincel que pinta: el mango lleva su color y las cerdas se tiñen con el de la zona. */
+    val Bristles = ImageVector.Builder("bristles", 24.dp, 24.dp, 24f, 24f)
+        .addPath(addPathNodes("M2 22c2.5 0 6.5 -0.4 7.4 -3.6c0.5 -1.8 -0.5 -3.2 -2 -3.7c-2.9 -0.9 -3.9 1.7 -4 3.7C3.3 20 2.9 21.3 2 22z"), fill = SolidColor(Ui.mark))
+        .build()
+    val Handle = ImageVector.Builder("handle", 24.dp, 24.dp, 24f, 24f)
+        .addPath(addPathNodes("M9.6 15.8L21 3.8"), stroke = SolidColor(Color.White), strokeLineWidth = 3.4f, strokeLineCap = StrokeCap.Round)
+        .addPath(addPathNodes("M9.6 15.8L21 3.8"), stroke = SolidColor(Color(0xFF8A5A34)), strokeLineWidth = 2f, strokeLineCap = StrokeCap.Round)
+        .build()
     val Book = icon("book", "M12 6c-2-1.500-5-2-8-1.500v13.5c3-.5 6 0 8 1.500c2-1.500 5-2 8-1.500V4.500c-3-.5-6 0-8 1.500zM12 6v13.500")
     val Settings = icon("settings", "M4 7h9M17 7h3M15 5v4M4 17h3M11 17h9M9 15v4")
     val Close = icon("close", "M6 6l12 12M18 6L6 18")

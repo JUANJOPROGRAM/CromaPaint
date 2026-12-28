@@ -49,6 +49,12 @@ class Studio(
     val zoom = Zoom()
     /** Hay un dedo pintando: el cambio de color automático espera a que se levante. */
     var holding = false
+    /** El dedo está trazando: los mandos se atenúan. */
+    var stroking by mutableStateOf(false)
+    /** La entrada a brochazos, mientras dura. */
+    var reveal by mutableStateOf<Reveal?>(null)
+        private set
+    val revealing get() = reveal != null
     private var waiting = false
     /** Margen en píxeles para dar un punto por visible. */
     var margin = 48f
@@ -110,10 +116,22 @@ class Studio(
         return next
     }
 
+    /** La imagen acaba de llegar: se pintará a brochazos y hasta entonces no se calcula nada. */
+    fun unveil() {
+        reveal = Reveal(photo)
+    }
+
+    fun unveiled() {
+        if (reveal == null) return
+        reveal = null
+        prepare()
+    }
+
     fun layerDone(index: Int): Boolean = painter.layers.getOrNull(index)?.done?.all { it } == true
 
     fun go(step: Int) {
         if (step !in LOOK..LAST) return
+        if (step != LOOK) reveal = null
         val mine = ++going
         failed = false
         val key = choice()
@@ -204,6 +222,7 @@ class Studio(
     /** El dedo se levanta. */
     fun release() {
         holding = false
+        stroking = false
         if (!waiting) return
         waiting = false
         advance()

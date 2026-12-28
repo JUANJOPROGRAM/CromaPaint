@@ -87,7 +87,13 @@ class AppTest {
     }
 
     private fun press(node: SemanticsNodeInteraction) {
-        node.performScrollTo().performSemanticsAction(SemanticsActions.OnClick)
+        reveal(node).performSemanticsAction(SemanticsActions.OnClick)
+    }
+
+    /** En pantallas grandes la mesa y los botones no se desplazan: ya están a la vista. */
+    private fun reveal(node: SemanticsNodeInteraction): SemanticsNodeInteraction {
+        runCatching { node.performScrollTo() }
+        return node
     }
 
     private fun tab(id: String) = compose.onNodeWithTag("tab_$id").performClick()
@@ -169,7 +175,8 @@ class AppTest {
 
     /** Pasa a la capa siguiente y espera a que esté. */
     private fun next(label: String, step: Int) {
-        tap(label)
+        // En el móvil avanzar es el círculo «adelante»; en pantallas grandes, el botón con texto.
+        if (compose.onAllNodes(hasText(label)).fetchSemanticsNodes().isEmpty()) orb(label) else tap(label)
         compose.waitUntil(60_000) {
             shadowOf(Looper.getMainLooper()).idle()
             studio().at == step
@@ -177,7 +184,7 @@ class AppTest {
         compose.waitForIdle()
     }
 
-    private fun top() = compose.onNodeWithTag("lienzo_taller").performScrollTo()
+    private fun top() = reveal(compose.onNodeWithTag("lienzo_taller"))
 
     private fun walk(theme: String) {
         val vm = ViewModelProvider(compose.activity)[AppViewModel::class.java]
@@ -189,7 +196,7 @@ class AppTest {
         run(2)
         shot("taller-$theme-1-mira")
         compose.onNodeWithTag("material_rotuladores").performScrollTo()
-        compose.onNodeWithTag("lienzo_taller").performScrollTo().performTouchInput { click(center) }
+        compose.onNodeWithTag("lienzo_taller").performScrollTo().performTouchInput { click(Offset(studio().zoom.windowX(0.5f), studio().zoom.windowY(0.5f))) }
         recipe()
         shot("taller-$theme-2-mira-mezcla")
         compose.onNodeWithTag("leccion_taller").performScrollTo()
@@ -207,14 +214,16 @@ class AppTest {
         val wells = studio().painter.layer.stage.wells
         compose.onNodeWithTag("pocillo_0").assert(hasContentDescription("1, ${wells[0].name}, pintado"))
         compose.onNodeWithTag("lienzo_taller").performScrollTo().performTouchInput {
-            swipe(Offset(width * 0.1f, height * 0.75f), Offset(width * 0.9f, height * 0.8f))
-            swipe(Offset(width * 0.9f, height * 0.85f), Offset(width * 0.1f, height * 0.9f))
+            // La ventana es toda la pantalla: los trazos se dan sobre el cuadro.
+            val zoom = studio().zoom
+            fun on(u: Float, v: Float) = Offset(zoom.windowX(u), zoom.windowY(v))
+            swipe(on(0.1f, 0.75f), on(0.9f, 0.8f))
+            swipe(on(0.9f, 0.85f), on(0.1f, 0.9f))
         }
         run(2)
         recipe()
         top()
         shot("taller-$theme-4-capa-a-medias")
-        compose.onNodeWithText("Cómo se hace").performScrollTo().performClick()
         compose.onNodeWithText("Ver otra vez").performScrollTo()
         run(8)
         Thread.sleep(1000)
@@ -340,9 +349,10 @@ class AppTest {
         assert(painted() == 1) { "Un trozo pintado: ${painted()}" }
         assert(painter.work.getPixel(isle.x, isle.y) == painter.layer.stage.image[isle.y * painter.width + isle.x]) { "El trozo queda exacto" }
 
-        compose.onNodeWithContentDescription("Alejar").performClick()
-        compose.onNodeWithContentDescription("Alejar").performClick()
-        compose.onNodeWithContentDescription("Alejar").performClick()
+        // Rellenar puede haber terminado la capa y devuelto ya el cuadro entero: se vuelve a acercar.
+        pinch()
+        assert(studio.zoom.z > 1f)
+        orb("Ver el cuadro entero")
         compose.waitForIdle()
         assertEquals(1f, studio.zoom.z, 0f)
     }
@@ -390,11 +400,11 @@ class AppTest {
     }
 
     @Test
-    fun capturasDelZoomEnMovil() = zoomShots("v13-movil")
+    fun capturasDelZoomEnMovil() = zoomShots("v15-movil")
 
     @Test
     @Config(sdk = [30], qualifiers = "es-w1280dp-h800dp-land-mdpi")
-    fun capturasDelZoomEnTableta() = zoomShots("v13-tableta")
+    fun capturasDelZoomEnTableta() = zoomShots("v15-tableta")
 
     @Test
     @Config(sdk = [30], qualifiers = "es-w1280dp-h800dp-land-mdpi")
@@ -407,7 +417,7 @@ class AppTest {
         compose.onNodeWithContentDescription("Ocultar la barra lateral").performClick()
         hidden()
         assert(!vm.sidebar)
-        shot("v13-tableta-barra-guardada-circulo")
+        shot("v15-tableta-barra-guardada-circulo")
         compose.onNodeWithTag("borde_lateral").performTouchInput { swipe(centerLeft, centerLeft + Offset(200f, 0f)) }
         compose.onNodeWithTag("lateral").assertExists()
         compose.onNodeWithTag("lateral").performTouchInput { swipe(center, center - Offset(180f, 0f)) }
@@ -431,8 +441,183 @@ class AppTest {
             compose.waitForIdle()
             top()
             run(7)
-            shot("v13-tableta-barra-guardada-taller-$theme")
+            shot("v15-tableta-barra-guardada-taller-$theme")
         }
+    }
+
+    /** Pulsa un círculo flotante por su nombre. */
+    private fun orb(label: String) = compose.onNodeWithContentDescription(label).performSemanticsAction(SemanticsActions.OnClick)
+
+    private fun model() = ViewModelProvider(compose.activity)[AppViewModel::class.java]
+
+    private fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+
+    private fun menuClosed() {
+        compose.waitForIdle()
+        compose.onNodeWithTag("paso_mira").assertDoesNotExist()
+    }
+
+    @Test
+    fun elMenuDePasosSeAbreEligeYSeCierra() {
+        enter("casa")
+        menuClosed()
+        orb("Todos los pasos")
+        for (id in listOf("mira", "base", "color", "sombras", "luces", "detalles", "listo")) {
+            compose.onNodeWithTag("paso_$id").assertExists()
+        }
+        click("paso_sombras")
+        compose.waitUntil(60_000) {
+            shadowOf(Looper.getMainLooper()).idle()
+            studio().at == 3
+        }
+        menuClosed()
+        // Atrás cierra el menú antes de salir del taller.
+        orb("Todos los pasos")
+        compose.onNodeWithTag("paso_mira").assertExists()
+        back()
+        menuClosed()
+        assertEquals(3, studio().at)
+        // Y también un toque fuera.
+        orb("Todos los pasos")
+        compose.onNodeWithTag("velo_pasos").performTouchInput { click(topLeft + Offset(20f, 200f)) }
+        menuClosed()
+        back()
+        compose.onNodeWithTag("muestra_casa").assertExists()
+    }
+
+    @Test
+    fun atrasYAdelanteCambianDePaso() {
+        enter("casa")
+        compose.onNodeWithContentDescription("Paso anterior").assertIsNotEnabled()
+        next("Empezar a pintar", 1)
+        next("Siguiente capa", 2)
+        orb("Paso anterior")
+        compose.waitForIdle()
+        assertEquals(1, studio().at)
+        orb("Paso anterior")
+        compose.waitForIdle()
+        assertEquals(0, studio().at)
+    }
+
+    /** Con animaciones: la foto se pinta a brochazos y, al terminar, se ve tal cual. */
+    private fun reveal(theme: String, prefix: String) {
+        Settings.Global.putFloat(compose.activity.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
+        compose.activityRule.scenario.recreate()
+        val vm = model()
+        compose.mainClock.autoAdvance = false
+        fun frame() {
+            compose.mainClock.advanceTimeByFrame()
+            shadowOf(Looper.getMainLooper()).idle()
+        }
+        compose.runOnUiThread { vm.theme = theme; vm.tab = 2; vm.load("mar") }
+        compose.waitUntil(30_000) {
+            frame()
+            (vm.studio?.reveal?.progress ?: 0f) >= 0.5f
+        }
+        val studio = vm.studio!!
+        val reveal = studio.reveal!!
+        assert(studio.painter.stages == null && !studio.busy) { "Durante la entrada no hay capas" }
+        capture(compose.activity, { shadowOf(Looper.getMainLooper()).idle() }, "$prefix-$theme-revelado")
+        compose.waitUntil(30_000) {
+            frame()
+            !studio.revealing
+        }
+        repeat(60) { frame() }
+        // El lienzo de la entrada acaba cubierto por la foto.
+        var same = 0
+        var total = 0
+        for (y in 0 until reveal.sheet.height step 4) for (x in 0 until reveal.sheet.width step 4) {
+            val a = reveal.sheet.getPixel(x, y)
+            val b = studio.photo.getPixel(x * studio.width / reveal.sheet.width, y * studio.height / reveal.sheet.height)
+            total++
+            if (close(a, b, 24)) same++
+        }
+        assert(same > total * 0.97) { "Quedan huecos: $same de $total" }
+        // Y en pantalla queda la imagen exacta.
+        compose.onNodeWithTag("revelado").assertDoesNotExist()
+        val origin = compose.onNodeWithTag("lienzo_taller").fetchSemanticsNode().positionInRoot
+        val view = compose.activity.window.decorView
+        val screen = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(screen))
+        for (u in listOf(0.15f, 0.4f, 0.65f, 0.9f)) for (v in listOf(0.12f, 0.37f, 0.62f, 0.87f)) {
+            val shown = screen.getPixel(
+                (origin.x + studio.zoom.windowX(u)).toInt(), (origin.y + studio.zoom.windowY(v)).toInt(),
+            )
+            val real = studio.photo.getPixel((u * studio.width).toInt(), (v * studio.height).toInt())
+            assert(close(shown, real, 12)) { "En $u $v: ${Integer.toHexString(shown)} en vez de ${Integer.toHexString(real)}" }
+        }
+    }
+
+    private fun close(a: Int, b: Int, by: Int) =
+        listOf(16, 8, 0).all { kotlin.math.abs(((a shr it) and 255) - ((b shr it) and 255)) <= by }
+
+    @Test
+    fun elReveladoTerminaConLaImagenExacta() = reveal("oscuro", "v15-movil")
+
+    @Test
+    fun elReveladoEnClaro() = reveal("claro", "v15-movil")
+
+    @Test
+    @Config(sdk = [30], qualifiers = "es-w1280dp-h800dp-land-mdpi")
+    fun elReveladoEnTableta() = reveal("oscuro", "v15-tableta")
+
+    @Test
+    @Config(sdk = [30], qualifiers = "es-w1280dp-h800dp-land-mdpi")
+    fun elReveladoEnTabletaClara() = reveal("claro", "v15-tableta")
+
+    /** Las pantallas del estudio, para revisarlas. */
+    private fun v15(prefix: String, phone: Boolean) {
+        for (theme in listOf("claro", "oscuro")) {
+            val vm = model()
+            compose.runOnUiThread { vm.closePhoto(); vm.theme = theme }
+            click("tab_pintar")
+            tapTag("muestra_mar")
+            await(hasTestTag("lienzo_taller"))
+            await(hasTestTag("material_oleo"))
+            Thread.sleep(2500)
+            run(3)
+            shot("$prefix-$theme-mira")
+            next("Empezar a pintar", 1)
+            recipe()
+            run(7)
+            shot("$prefix-$theme-pintar")
+            if (phone) {
+                orb("Todos los pasos")
+                run(1)
+                shot("$prefix-$theme-menu")
+                back()
+                run(1)
+                click("bajar")
+                run(7)
+                shot("$prefix-$theme-consejos")
+                // Al cambiar de paso se vuelve arriba.
+            }
+            for (step in 2..5) next("Siguiente capa", step)
+            next("Terminar", 6)
+            run(2)
+            top()
+            shot("$prefix-$theme-listo")
+        }
+    }
+
+    @Test
+    fun capturasDelEstudioEnMovil() = v15("v15-movil", phone = true)
+
+    @Test
+    @Config(sdk = [30], qualifiers = "es-w1280dp-h800dp-land-mdpi")
+    fun capturasDelEstudioEnTableta() = v15("v15-tableta", phone = false)
+
+    @Test
+    @Config(sdk = [30], qualifiers = "es-w780dp-h360dp-land-xhdpi")
+    fun capturasDelEstudioTumbado() {
+        enter("mar")
+        next("Empezar a pintar", 1)
+        recipe()
+        run(7)
+        shot("v15-tumbado-pintar")
+        orb("Todos los pasos")
+        run(1)
+        shot("v15-tumbado-menu")
     }
 
     @Test
@@ -536,7 +721,7 @@ class AppTest {
         enter("casa")
         next("Empezar a pintar", 1)
         compose.activityRule.scenario.recreate()
-        await(hasText("Siguiente capa"))
+        await(hasContentDescription("Siguiente capa"))
     }
 
     @Test

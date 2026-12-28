@@ -1,5 +1,5 @@
 ; Instalador de CromaPaint para Windows. Lo compila crear-instalador.ps1.
-#define Version "1.0.1"
+#define Version "1.1.0"
 [Setup]
 AppId={{6C1B0B52-6E0B-4B63-9E0C-3E0B7C2D51A7}
 AppName=CromaPaint

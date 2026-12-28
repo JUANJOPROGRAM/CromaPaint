@@ -1,6 +1,11 @@
 // La lección bajo el cuadro: gesto, paso a paso, truco, errores, porqué y lo propio de esta imagen.
 package com.juanjoprogram.cromapaint.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -55,7 +60,7 @@ import kotlinx.coroutines.delay
 private val PERSONAL = listOf("observa", "base", "masas", "sombras", "acentos", null, "final")
 
 @Composable
-fun StudioLesson(vm: AppViewModel, studio: Studio, modifier: Modifier = Modifier) {
+fun StudioLesson(vm: AppViewModel, studio: Studio, flat: Boolean, modifier: Modifier = Modifier) {
     val at = studio.at
     val technique = vm.technique
     val phase = if (studio.painting) technique.phases[at - 1] else null
@@ -112,15 +117,36 @@ fun StudioLesson(vm: AppViewModel, studio: Studio, modifier: Modifier = Modifier
             if (mine.isNotEmpty()) add(personal)
         }
     }
-    Column(modifier.fillMaxWidth().testTag("leccion_taller"), Arrangement.spacedBy(12.dp)) {
+    // En grande los consejos van seguidos dentro de su panel; en estrecho, cada uno en su tarjeta.
+    Column(modifier.fillMaxWidth().testTag("leccion_taller"), Arrangement.spacedBy(if (flat) 0.dp else 12.dp)) {
         cards.forEachIndexed { i, card ->
+            if (flat && i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(Ui.line))
             Column(
-                Modifier.fillMaxWidth().enter(i + 1, Triple(at, technique.id, studio), 18.dp).pane().padding(18.dp),
+                Modifier.fillMaxWidth().appear(Triple(at, technique.id, studio))
+                    .then(if (flat) Modifier.padding(vertical = 16.dp) else Modifier.pane().padding(18.dp)),
                 Arrangement.spacedBy(10.dp),
                 content = card,
             )
         }
     }
+}
+
+/** Cada consejo aparece al llegar a él. */
+@Composable
+private fun Modifier.appear(key: Any): Modifier {
+    if (LocalReduceMotion.current) return this
+    var seen by remember(key) { mutableStateOf(false) }
+    val shown = remember(key) { Animatable(0f) }
+    LaunchedEffect(key, seen) {
+        if (seen) shown.animateTo(1f, tween(560, easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)))
+    }
+    return onGloballyPositioned { if (!seen && it.boundsInWindow().height > 0f) seen = true }
+        .graphicsLayer {
+            alpha = shown.value
+            translationY = (1 - shown.value) * 28.dp.toPx()
+            scaleX = 0.97f + 0.03f * shown.value
+            scaleY = scaleX
+        }
 }
 
 @Composable

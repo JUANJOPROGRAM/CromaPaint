@@ -7,6 +7,8 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -61,7 +64,6 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import com.juanjoprogram.cromapaint.AppViewModel
 import com.juanjoprogram.cromapaint.core.Ingredient
@@ -85,30 +87,33 @@ fun Modifier.pane(): Modifier = clip(PaneShape).background(Ui.pane).border(1.dp,
 
 private val PaneShape = RoundedCornerShape(26.dp)
 
-/** [wrap]: en ancho, los pocillos en varias filas. */
+/**
+ * [wrap]: en grande, los pocillos van en varias filas y, si no cabe todo, se desplaza el contenido
+ * pero los botones quedan siempre a la vista.
+ */
 @Composable
-fun Panel(vm: AppViewModel, studio: Studio, wrap: Boolean, onHelp: () -> Unit) {
+fun Panel(vm: AppViewModel, studio: Studio, wrap: Boolean, modifier: Modifier = Modifier) {
     studio.progress
     val at = studio.at
     val technique = vm.technique
     val phase = if (studio.painting) technique.phases[at - 1] else null
     val cover = if (at == LAST) vm.book.content.listo else vm.book.content.mira
     val reduce = LocalReduceMotion.current
-    val haptics = LocalHapticFeedback.current
     val layer = if (studio.painting) studio.painter.layer else null
     val ready = layer != null && studio.painter.complete
-    val filled = layer?.done?.count { it } ?: 0
 
-    // El siguiente color espera a que el pincel termine.
-    LaunchedEffect(studio, at, filled) {
-        if (layer == null || filled == 0 || !layer.done[studio.well]) return@LaunchedEffect
-        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-        delay(620)
-        studio.advance()
-    }
+    Advance(studio)
 
-    Column(Modifier.fillMaxWidth().pane().padding(16.dp), Arrangement.spacedBy(12.dp)) {
+    val body = remember(at) { ScrollState(0) }
+    Column(modifier.fillMaxWidth().pane().padding(16.dp), Arrangement.spacedBy(12.dp)) {
+        Column(
+            if (wrap) Modifier.weight(1f, fill = false).verticalScroll(body) else Modifier,
+            Arrangement.spacedBy(12.dp),
+        ) {
         Column(Modifier.enter(0, at).semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(2.dp)) {
+            if (wrap && phase != null) {
+                Text("Capa $at de ${LAST - 1}", color = Ui.onGlassSoft, style = MaterialTheme.typography.labelMedium)
+            }
             Text(phase?.title ?: cover.title, color = Ui.onGlass, style = MaterialTheme.typography.titleLarge)
             // En estrecho, al pintar manda la tarjeta de «ahora».
             if (wrap || phase == null || ready) Text(
@@ -131,10 +136,11 @@ fun Panel(vm: AppViewModel, studio: Studio, wrap: Boolean, onHelp: () -> Unit) {
                     val index = studio.well.coerceIn(0, layer.stage.wells.lastIndex)
                     val well = layer.stage.wells[index]
                     if (!ready) Now(studio, index, well.of.takeIf { wrap && at == 1 && technique.opaque })
-                    Mix(vm, Target(well.hex, well.name, well), painting = true)
+                    Mix(vm, Target(well.hex, well.name, well), painting = true, compact = wrap)
                 }
                 else -> Compare(studio)
             }
+        }
         }
         Column(Modifier.enter(2, at), Arrangement.spacedBy(8.dp)) {
             if (studio.failed) {
@@ -163,29 +169,107 @@ fun Panel(vm: AppViewModel, studio: Studio, wrap: Boolean, onHelp: () -> Unit) {
                 }
             }
         }
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(ControlShape).clickable(role = Role.Button, onClick = onHelp),
-            Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Book, null, Modifier.size(20.dp), Ui.onGlass)
+    }
+}
+
+/** El siguiente color espera a que el pincel termine. */
+@Composable
+private fun Advance(studio: Studio) {
+    studio.progress
+    val at = studio.at
+    val haptics = LocalHapticFeedback.current
+    val layer = if (studio.painting) studio.painter.layer else null
+    val filled = layer?.done?.count { it } ?: 0
+    LaunchedEffect(studio, at, filled) {
+        if (layer == null || filled == 0 || !layer.done[studio.well]) return@LaunchedEffect
+        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        delay(620)
+        studio.advance()
+    }
+}
+
+/**
+ * En el móvil, lo que se toca al pintar va flotando bajo el cuadro: material y soporte en «Mira», color y
+ * «Rellenar» con la fila de colores en las capas, y la comparación en «Listo».
+ */
+@Composable
+fun Dock(vm: AppViewModel, studio: Studio, modifier: Modifier = Modifier) {
+    studio.progress
+    val at = studio.at
+    val reduce = LocalReduceMotion.current
+    Advance(studio)
+    Column(modifier.fillMaxWidth().enter(1, at), Arrangement.spacedBy(10.dp)) {
+        if (studio.failed) {
             Text(
-                "Cómo se hace", color = Ui.onGlass, style = MaterialTheme.typography.labelLarge,
-                textDecoration = TextDecoration.Underline,
+                "No se han podido preparar las capas. Vuelve a intentarlo.",
+                Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = Ui.onGlass,
+                style = MaterialTheme.typography.bodyMedium,
             )
+        }
+        when {
+            at == LOOK -> Chooser(vm, compact = true)
+            studio.painting -> {
+                val layer = studio.painter.layer
+                val index = studio.well.coerceIn(0, layer.stage.wells.lastIndex)
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val ready = studio.painter.complete
+                    Box(Modifier.weight(1f)) {
+                        Now(studio, index, null, if (ready) vm.technique.phases[at - 1].done else null)
+                    }
+                    Action("Rellenar", Icons.Fill, { studio.fill(reduce) }, Modifier, enabled = !layer.done[index])
+                }
+                Wells(studio, wrap = false)
+            }
+            else -> {
+                Compare(studio)
+                Finished(vm, studio, again = false)
+            }
+        }
+    }
+}
+
+/** En el móvil, bajo la primera pantalla: qué toca y cómo se mezcla. */
+@Composable
+fun Coach(vm: AppViewModel, studio: Studio, modifier: Modifier = Modifier) {
+    studio.progress
+    val at = studio.at
+    val phase = if (studio.painting) vm.technique.phases[at - 1] else null
+    val cover = if (at == LAST) vm.book.content.listo else vm.book.content.mira
+    val ready = phase != null && studio.painter.complete
+    Column(modifier.fillMaxWidth().pane().padding(16.dp), Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }, Arrangement.spacedBy(2.dp)) {
+            Text(phase?.title ?: cover.title, color = Ui.onGlass, style = MaterialTheme.typography.titleLarge)
+            Text(
+                if (ready) phase!!.done else phase?.text ?: cover.text,
+                color = if (ready) Ui.onGlass else Ui.onGlassSoft,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = if (ready) FontWeight.SemiBold else FontWeight.Normal,
+            )
+        }
+        if (studio.painting) {
+            val wells = studio.painter.layer.stage.wells
+            val well = wells[studio.well.coerceIn(0, wells.lastIndex)]
+            Mix(vm, Target(well.hex, well.name, well), painting = true)
+        } else if (at == LOOK) {
+            studio.point?.let { point ->
+                Mix(vm, Target(point.hex, describe(point.hex, vm.book.wheel)), painting = false)
+            }
         }
     }
 }
 
 /** Elegir material, con su bola de muestra, y soporte. */
 @Composable
-private fun Chooser(vm: AppViewModel) {
+private fun Chooser(vm: AppViewModel, compact: Boolean = false) {
     val technique = vm.technique
     val accent = MaterialTheme.colorScheme.primary
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(6.dp)) {
         vm.crafts.techniques.forEach { craft ->
             val on = craft.id == technique.id
-            val ball by produceState<ImageBitmap?>(null, craft.id) {
+            val waiting = vm.studio?.revealing == true
+            val ball by produceState<ImageBitmap?>(null, craft.id, waiting) {
+                // Durante la entrada a brochazos no se calcula nada.
+                if (waiting) return@produceState
                 val stages = vm.ballStages(craft.id, craft.surfaces[0]).await()
                 value = withContext(Dispatchers.Default) {
                     val full = Bitmap.createBitmap(stages.phases[2].image, 300, 200, Bitmap.Config.ARGB_8888)
@@ -212,7 +296,7 @@ private fun Chooser(vm: AppViewModel) {
     }
     val surfaces = vm.crafts.surfaces.filter { it.id in technique.surfaces }
     val surface = surfaces.first { it.id == vm.surface }
-    Text("${technique.text} ${surface.text}", color = Ui.onGlassSoft, style = MaterialTheme.typography.bodyMedium)
+    if (!compact) Text("${technique.text} ${surface.text}", color = Ui.onGlassSoft, style = MaterialTheme.typography.bodyMedium)
     Segmented(surfaces.map { it.name }, surfaces.indexOf(surface), { vm.chooseSurface(surfaces[it].id) })
 }
 
@@ -269,14 +353,14 @@ private fun Wells(studio: Studio, wrap: Boolean) {
             val on = n == studio.well
             val done = layer.done[n]
             Box(
-                Modifier.size(52.dp).clip(CircleShape).testTag("pocillo_$n")
+                Modifier.size(if (wrap) 48.dp else 52.dp).clip(CircleShape).testTag("pocillo_$n")
                     .selectable(selected = on, role = Role.RadioButton, onClick = { studio.choose(n) })
                     .semantics { contentDescription = "${n + 1}, ${well.name}${if (done) ", pintado" else ""}" },
                 Alignment.Center,
             ) {
-                if (on) Box(Modifier.size(52.dp).border(3.dp, Ui.onGlass, CircleShape))
+                if (on) Box(Modifier.fillMaxSize().border(3.dp, Ui.onGlass, CircleShape))
                 Box(
-                    Modifier.size(if (on) 42.dp else 40.dp).shadow(2.dp, CircleShape).background(colorOf(well.hex))
+                    Modifier.size(if (wrap) { if (on) 38.dp else 40.dp } else { if (on) 42.dp else 40.dp }).shadow(2.dp, CircleShape).background(colorOf(well.hex))
                         .border(1.dp, Ui.swatchBorder, CircleShape),
                     Alignment.Center,
                 ) {
@@ -290,7 +374,7 @@ private fun Wells(studio: Studio, wrap: Boolean) {
         }
     }
     if (wrap) {
-        FlowRow(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(4.dp), Arrangement.spacedBy(4.dp)) { items() }
+        FlowRow(Modifier.fillMaxWidth().selectableGroup(), Arrangement.spacedBy(2.dp), Arrangement.spacedBy(2.dp)) { items() }
     } else {
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(4.dp)) { items() }
     }
@@ -298,7 +382,7 @@ private fun Wells(studio: Studio, wrap: Boolean) {
 
 /** Qué toca ahora: el color, su nombre y cuántas zonas faltan. */
 @Composable
-private fun Now(studio: Studio, index: Int, under: String?) {
+private fun Now(studio: Studio, index: Int, under: String?, finished: String? = null) {
     // Los trozos no son estado observable: sin esto la cuenta se quedaría atrás.
     studio.progress
     val well = studio.painter.layer.stage.wells[index]
@@ -319,7 +403,7 @@ private fun Now(studio: Studio, index: Int, under: String?) {
                 color = Ui.onGlass, style = MaterialTheme.typography.titleMedium,
             )
             Text(
-                when (missing) {
+                finished ?: when (missing) {
                     0 -> "Hecho. Elige otro color."
                     1 -> "Pinta la zona de rayas."
                     else -> "Pinta las rayas: $missing zonas."
@@ -347,7 +431,7 @@ private fun spoken(items: List<Ingredient>, craft: String): String {
 /** La receta en gotas. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Mix(vm: AppViewModel, target: Target, painting: Boolean) {
+private fun Mix(vm: AppViewModel, target: Target, painting: Boolean, compact: Boolean = false) {
     val full = vm.fullPaints
     val formula = target.well?.formula
     val found by produceState<Pair<String, Recipe>?>(null, target.hex, full, formula) {
@@ -356,13 +440,17 @@ private fun Mix(vm: AppViewModel, target: Target, painting: Boolean) {
     val recipe = found?.takeIf { it.first == target.hex }?.second
     val raw = formula ?: recipe?.items?.map { (paint, n) -> Ingredient(paint.hex, paint.name, n, paint.id) }
     Column(Modifier.fillMaxWidth().heightIn(min = 104.dp), Arrangement.spacedBy(8.dp)) {
-        FlowRow(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+        // En grande el título y las pinturas comparten renglón: así cabe la mezcla sin desplazar.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 if (painting) "Cómo se mezcla" else target.name.replaceFirstChar { it.uppercase() },
-                color = Ui.onGlass, style = MaterialTheme.typography.titleMedium,
+                Modifier.weight(1f), color = Ui.onGlass, style = MaterialTheme.typography.titleMedium,
             )
+            if (compact && formula == null) {
+                Segmented(listOf("4 colores", "8 colores"), if (full) 1 else 0, { vm.fullPaints = it == 1 }, Modifier.weight(1.3f))
+            }
         }
-        if (formula == null) {
+        if (!compact && formula == null) {
             Segmented(listOf("4 colores", "8 colores"), if (full) 1 else 0, { vm.fullPaints = it == 1 })
         }
         if (raw == null) {
@@ -403,7 +491,7 @@ private fun Mix(vm: AppViewModel, target: Target, painting: Boolean) {
 
 /** «Listo»: repetir, guardar y pintar otra. */
 @Composable
-private fun Finished(vm: AppViewModel, studio: Studio) {
+private fun Finished(vm: AppViewModel, studio: Studio, again: Boolean = true) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var message by remember(studio) { mutableStateOf("") }
@@ -438,5 +526,6 @@ private fun Finished(vm: AppViewModel, studio: Studio) {
             color = Ui.onGlass, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center,
         )
     }
-    Action("Pintar otra", Icons.Photo, vm::closePhoto, Modifier.fillMaxWidth(), primary = true)
+    // En el móvil, «otra foto» ya está arriba.
+    if (again) Action("Pintar otra", Icons.Photo, vm::closePhoto, Modifier.fillMaxWidth(), primary = true)
 }

@@ -16,13 +16,21 @@ export function createZoom(view, sheet, onChange = () => {}) {
     const w = sheet.offsetWidth;
     const h = sheet.offsetHeight;
     if (!w || !h) return;
-    const room = view.clientWidth;
-    const left = (room - w) / 2;
+    // El cuadro puede no estar en el centro de su ventana: cuenta desde donde lo pone la página.
+    const roomX = view.clientWidth;
+    const roomY = view.clientHeight;
+    const left = sheet.offsetLeft;
+    const top = sheet.offsetTop;
     z = clamp(nz, 1, MAX);
     if (z < 1.02) z = 1;
     // Sin huecos: el cuadro llena la ventana, o se centra si aún es más estrecho que ella.
-    x = w * z <= room ? (w - w * z) / 2 : clamp(nx, room - w * z - left, -left);
-    y = clamp(ny, h - h * z, 0);
+    const settle = (free, size, room, start) => {
+      const near = -start;
+      const far = room - size * z - start;
+      return size * z <= room ? clamp((size - size * z) / 2, near, far) : clamp(free, far, near);
+    };
+    x = z === 1 ? 0 : settle(nx, w, roomX, left);
+    y = z === 1 ? 0 : settle(ny, h, roomY, top);
     clearTimeout(timer);
     sheet.classList.toggle('gliding', glide && !reducedMotion());
     if (glide) timer = setTimeout(() => sheet.classList.remove('gliding'), 460);
@@ -33,7 +41,7 @@ export function createZoom(view, sheet, onChange = () => {}) {
   }
   const local = (clientX, clientY) => {
     const box = view.getBoundingClientRect();
-    return [clientX - box.left - (view.clientWidth - sheet.offsetWidth) / 2, clientY - box.top];
+    return [clientX - box.left - sheet.offsetLeft, clientY - box.top - sheet.offsetTop];
   };
   const self = {
     get z() { return z; },
@@ -53,14 +61,16 @@ export function createZoom(view, sheet, onChange = () => {}) {
     fit({ left, top, right, bottom }) {
       const w = sheet.offsetWidth;
       const h = sheet.offsetHeight;
-      const nz = clamp(Math.min((view.clientWidth * 0.62) / Math.max((right - left) * w, 1), (h * 0.62) / Math.max((bottom - top) * h, 1)), 1, 4);
-      put(nz, w / 2 - ((left + right) / 2) * w * nz, h / 2 - ((top + bottom) / 2) * h * nz, true);
+      const midX = view.clientWidth / 2 - sheet.offsetLeft;
+      const midY = view.clientHeight / 2 - sheet.offsetTop;
+      const nz = clamp(Math.min((view.clientWidth * 0.62) / Math.max((right - left) * w, 1), (view.clientHeight * 0.62) / Math.max((bottom - top) * h, 1)), 1, 4);
+      put(nz, midX - ((left + right) / 2) * w * nz, midY - ((top + bottom) / 2) * h * nz, true);
     },
     /** ¿Se ve ese punto, dado de 0 a 1? */
     sees(u, v) {
-      const px = u * sheet.offsetWidth * z + x + (view.clientWidth - sheet.offsetWidth) / 2;
-      const py = v * sheet.offsetHeight * z + y;
-      return px > 16 && py > 16 && px < view.clientWidth - 16 && py < sheet.offsetHeight - 16;
+      const px = u * sheet.offsetWidth * z + x + sheet.offsetLeft;
+      const py = v * sheet.offsetHeight * z + y + sheet.offsetTop;
+      return px > 16 && py > 16 && px < view.clientWidth - 16 && py < view.clientHeight - 16;
     },
   };
   new ResizeObserver(() => { if (z > 1) put(z, x, y); }).observe(view);

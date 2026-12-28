@@ -3,7 +3,7 @@
  * Una web no puede leer lo que hay detrás de un elemento, así que se vuelve a dibujar: se recorren las
  * piezas de la página que caen bajo el cristal (fondos, textos, dibujos y lienzos), se pintan en un
  * lienzo pequeño y WebGL dobla el borde con la misma lente que en Chrome.
- * Si algo falla o va lento, se retira y queda el desenfoque normal.
+ * Si va lento, se dibuja menos a menudo. Si algo falla, queda el desenfoque normal y se vuelve a intentar.
  */
 import { getGlassClarity, glassMaterial, onGlassChange } from './liquid-glass.js';
 
@@ -134,34 +134,46 @@ function drawing(g, svg, base, alpha) {
 /** Devuelve { panel, drop } o null si el navegador no puede. */
 export function createMirrorGlass() {
   if (matchMedia('(prefers-reduced-transparency: reduce)').matches) return null;
-  const output = make();
-  const gl = output.getContext('webgl2', { antialias: false, alpha: false });
-  if (!gl) return null;
-  const program = gl.createProgram();
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, FRAGMENT]]) {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    gl.attachShader(program, shader);
+  let output;
+  let gl = null;
+  let where;
+  /** Prepara WebGL. iOS puede quitarle la memoria a la página en cualquier momento: entonces se repite. */
+  function setup() {
+    output = make();
+    const own = output.getContext('webgl2', { antialias: false, alpha: false });
+    if (!own) return false;
+    const program = own.createProgram();
+    for (const [type, source] of [[own.VERTEX_SHADER, VERTEX], [own.FRAGMENT_SHADER, FRAGMENT]]) {
+      const shader = own.createShader(type);
+      own.shaderSource(shader, source);
+      own.compileShader(shader);
+      own.attachShader(program, shader);
+    }
+    own.bindAttribLocation(program, 0, 'p');
+    own.linkProgram(program);
+    if (!own.getProgramParameter(program, own.LINK_STATUS)) { console.warn(own.getProgramInfoLog(program)); return false; }
+    own.useProgram(program);
+    own.bindBuffer(own.ARRAY_BUFFER, own.createBuffer());
+    own.bufferData(own.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), own.STATIC_DRAW);
+    own.enableVertexAttribArray(0);
+    own.vertexAttribPointer(0, 2, own.FLOAT, false, 0, 0);
+    own.bindTexture(own.TEXTURE_2D, own.createTexture());
+    for (const [key, value] of [[own.TEXTURE_WRAP_S, own.CLAMP_TO_EDGE], [own.TEXTURE_WRAP_T, own.CLAMP_TO_EDGE], [own.TEXTURE_MIN_FILTER, own.LINEAR_MIPMAP_LINEAR]]) own.texParameteri(own.TEXTURE_2D, key, value);
+    where = Object.fromEntries(NAMES.map((n) => [n, own.getUniformLocation(program, n)]));
+    gl = own;
+    output.addEventListener('webglcontextlost', () => { if (gl === own) { gl = null; wake(400); } });
+    return true;
   }
-  gl.bindAttribLocation(program, 0, 'p');
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) { console.warn(gl.getProgramInfoLog(program)); return null; }
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0);
-  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-  for (const [key, value] of [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR]]) gl.texParameteri(gl.TEXTURE_2D, key, value);
-  const where = Object.fromEntries(NAMES.map((n) => [n, gl.getUniformLocation(program, n)]));
+  if (!setup()) return null;
 
   const scene = make();
   const g = scene.getContext('2d');
   const page = document.querySelector('main');
   const panels = new Set();
   const drops = new Set();
-  let broken = false;
+  let failed = false;
+  let retry = 0;
+  let drawn = 0;
   let frame = 0;
   let until = 0;
   let cost = 0;
@@ -219,28 +231,45 @@ export function createMirrorGlass() {
     const radius = Math.min(settings.radius ?? (getComputedStyle(element).borderTopLeftRadius.endsWith('%') ? r.width : parseFloat(getComputedStyle(element).borderTopLeftRadius) || 1), r.width / 2, r.height / 2);
     lens(canvas, box, { size: [r.width, r.height], middle: [box.w / 2, box.h / 2], radius, edge: settings.edge, bend: settings.bend * power, spread: settings.spread, blur, veil, dim, tone });
   }
-  function guard(work) {
-    if (broken) return;
-    const begin = performance.now();
-    try { work(); } catch (error) { console.warn(error); retire(); return; }
-    cost = cost * 0.94 + (performance.now() - begin) * 0.06;
-    // En un teléfono lento vale más la fluidez que la lente.
-    if (cost > 11) retire();
+  /** Hace el trabajo y dice si ha salido bien. Un fallo no es para siempre: se vuelve a intentar. */
+  function attempt(work) {
+    try {
+      if ((!gl || gl.isContextLost()) && !setup()) throw new Error('sin WebGL');
+      work();
+      if (gl.isContextLost()) throw new Error('WebGL perdido');
+      if (failed) { failed = false; cover(true); }
+    } catch (error) {
+      if (!failed) { console.warn(error); failed = true; cover(false); }
+      clearTimeout(retry);
+      retry = setTimeout(() => wake(), 1200);
+    }
   }
-  function retire() {
-    broken = true;
-    panels.forEach((p) => p.remove());
-    drops.forEach((d) => d.remove());
+  /** Con el cristal propio en marcha se quita el desenfoque del navegador; si falla, vuelve. */
+  function cover(on) {
+    panels.forEach(({ element, canvas }) => { element.classList.toggle('mirrored', on); canvas.hidden = !on; });
+    drops.forEach(({ holder, canvas }) => { holder.classList.toggle('mirrored', on); canvas.hidden = !on; });
   }
   function tick(now) {
     frame = 0;
-    guard(() => panels.forEach(paintPanel));
-    if (now < until && !broken) frame = requestAnimationFrame(tick);
+    const ending = now >= until;
+    // El cristal gasta como mucho una cuarta parte del tiempo, y casi nada mientras se pinta.
+    const gap = document.querySelector('.busy-hand') ? 260 : cost > 4 ? cost * 3 : 0;
+    if (ending || now - drawn >= gap) {
+      const begin = performance.now();
+      attempt(() => panels.forEach(paintPanel));
+      cost = cost * 0.8 + (performance.now() - begin) * 0.2;
+      drawn = now;
+    }
+    if (!ending) frame = requestAnimationFrame(tick);
   }
   /** Repinta ahora y durante el tiempo que dure la animación que lo ha causado. */
-  const wake = (ms = 0) => { until = Math.max(until, performance.now() + ms); if (!broken) frame ||= requestAnimationFrame(tick); };
+  const wake = (ms = 0) => { until = Math.max(until, performance.now() + ms); frame ||= requestAnimationFrame(tick); };
   addEventListener('scroll', () => wake(80), { passive: true });
   addEventListener('resize', () => wake(300));
+  // Al volver a la app o cambiar de sección se repinta aunque nada más lo pida.
+  addEventListener('pageshow', () => wake(300));
+  addEventListener('hashchange', () => wake(600));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(300); });
   document.fonts?.ready.then(() => wake(100));
   onGlassChange(() => wake(300));
   new MutationObserver((changes) => { if (changes.some((c) => !c.target.classList?.contains('glass-mirror'))) wake(520); })
@@ -248,11 +277,10 @@ export function createMirrorGlass() {
 
   return {
     panel(element, settings) {
-      if (broken) return () => {};
-      const canvas = Object.assign(make(), { className: 'glass-mirror' });
+      const canvas = Object.assign(make(), { className: 'glass-mirror', hidden: failed });
       canvas.setAttribute('aria-hidden', 'true');
       element.append(canvas);
-      element.classList.add('mirrored');
+      element.classList.toggle('mirrored', !failed);
       const watch = new ResizeObserver(() => wake());
       watch.observe(element);
       const own = { element, canvas, settings, remove() { watch.disconnect(); panels.delete(own); canvas.remove(); element.classList.remove('mirrored'); } };
@@ -262,14 +290,14 @@ export function createMirrorGlass() {
     },
     /** La gota de la barra: aumenta la barra ya dibujada, con sus iconos. */
     drop(holder, bar, margin) {
-      if (broken) return () => {};
       const canvas = Object.assign(make(), { className: 'glass-mirror' });
       holder.append(canvas);
-      holder.classList.add('mirrored');
-      drops.add({ remove() { canvas.remove(); holder.classList.remove('mirrored'); } });
+      holder.classList.toggle('mirrored', !failed);
+      canvas.hidden = failed;
+      drops.add({ holder, canvas });
       return (sx, sy, strength) => {
         if (strength < 0.01) return;
-        guard(() => {
+        attempt(() => {
           const width = holder.offsetWidth;
           const height = holder.offsetHeight;
           const box = around(holder.getBoundingClientRect(), 4);

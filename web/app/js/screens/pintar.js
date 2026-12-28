@@ -1,9 +1,10 @@
 import { bytesToHex, inkFor } from '../color.js';
-import { applyGlass, reducedMotion } from '../liquid-glass.js';
+import { applyGlass, reducedMotion, supportsRefraction } from '../liquid-glass.js';
 import { el, rich, icon, paintSwatch, choices } from '../ui.js';
 import { load, save } from '../store.js';
 import { Painter } from '../painter.js';
 import { createZoom } from '../zoom.js';
+import { reveal } from '../reveal.js';
 import { SAMPLES, drawBall } from '../samples.js';
 
 // Más resolución da más detalle; en el móvil se limita para no llenar la memoria.
@@ -70,11 +71,12 @@ export function createPaint(ctx) {
   const demoBrush = brushMark();
   const demoLabel = el('span', { class: 'canvas-chip', 'aria-hidden': 'true' });
   const demoFrame = el('div', { class: 'easel' }, demo, demoBrush.el, demoLabel);
+  const pickButton = el('button', { type: 'button', class: 'button primary big', onclick: () => file.click() }, icon('foto'), 'Elegir una foto');
   const door = el('div', { class: 'door' }, demoFrame,
     el('div', { class: 'door-text' },
       el('h1', { text: 'Pinta tu foto' }),
       el('p', { text: 'La convierto en un dibujo y tú la pintas con el dedo, capa a capa. Con óleo, acuarela, lápices…' }),
-      el('button', { type: 'button', class: 'button primary big', onclick: () => file.click() }, icon('foto'), 'Elegir una foto'),
+      pickButton,
       el('p', { class: 'muted hint', text: 'O empieza con uno de estos:' }),
       el('div', { class: 'samples' }, SAMPLES.map((sample) => {
         const thumb = sample.draw(240);
@@ -116,6 +118,7 @@ export function createPaint(ctx) {
       for (let k = 0; alive(); k = (k + 1) % techniques.length) {
         const t = techniques[k];
         auto.load(await stagesOf('portada', t.id, t.surfaces[0]));
+        if (!k) paintCrafts().catch(() => {}); // así están listas al elegir la foto
         if (!alive()) break;
         if (reducedMotion()) { demoLabel.textContent = t.name; auto.still(auto.finished); return; }
         for (let n = 0; n < auto.layers.length && alive(); n++) {
@@ -161,6 +164,7 @@ export function createPaint(ctx) {
   const zoom = createZoom(view, frame, (z) => {
     level.textContent = `${Math.round(z * 100)} %`;
     level.disabled = z === 1;
+    view.parentNode?.parentNode?.classList.toggle('near', z > 1);
     grab.hidden = z === 1;
     if (z === 1) setGrab(false);
     else if (!hint.hidden) { hint.hidden = true; save('zoom-visto', true); }
@@ -179,15 +183,48 @@ export function createPaint(ctx) {
     if (missing.length && !missing.some((isle) => zoom.sees((isle.x + 0.5) / data.width, (isle.y + 0.5) / data.height))) focusZone();
   }
   const tools = el('div', { class: 'easel-tools' }, peek, guide, erase, leave);
-  const bench = el('div', { class: 'bench' }, view, tools);
+  const dock = el('div', { class: 'dock' });
+  const bench = el('div', { class: 'bench' }, view, tools, dock);
   // En pantallas estrechas los mandos van en una fila bajo el cuadro, para no taparlo.
   const wide = matchMedia('(min-width: 900px)');
-  const settle = () => { if (wide.matches) view.append(pod); else tools.insertBefore(pod, leave); };
-  wide.addEventListener('change', settle);
-  settle();
   setGuide(guided);
 
   const path = el('ol', { class: 'path' }, Array.from({ length: LAST + 1 }, (_, n) => el('li', {}, el('button', { type: 'button', onclick: () => go(n) }, el('i', {}, icon('hecho')), el('span')))));
+  // ---------- pasos en el móvil: círculos sueltos de cristal
+  const round = (name, label, cls, onclick) => el('button', { type: 'button', class: `orb ${cls}`, 'aria-label': label, onclick }, icon(name));
+  const goBack = round('atras', 'Paso anterior', 'back', () => go(at - 1));
+  const goOn = round('siguiente', 'Paso siguiente', 'on', () => go(at + 1));
+  const more = round('puntos', 'Todos los pasos', 'more', () => openMenu(!menuOpen));
+  const stepItems = ['ojo', 'cubo', 'pincel', 'luna', 'sol', 'diana', 'hecho'].map((name, n) => el('button', { type: 'button', role: 'menuitemradio', style: `--n:${LAST - n}`, onclick: () => { openMenu(false); go(n); } }, el('span'), el('i', { class: 'orb' }, icon(name))));
+  const stepMenu = el('div', { class: 'step-menu', role: 'menu', 'aria-label': 'Pasos del cuadro' }, stepItems);
+  const scrim = el('div', { class: 'step-scrim', 'aria-hidden': 'true', onclick: () => openMenu(false) });
+  const stepNav = el('nav', { class: 'step-nav', 'aria-label': 'Pasos' }, scrim, goBack, goOn, stepMenu, more);
+  document.body.append(stepNav);
+  more.setAttribute('aria-haspopup', 'menu');
+  let menuOpen = false;
+  function openMenu(on) {
+    if (menuOpen === on) return;
+    menuOpen = on;
+    stepNav.classList.toggle('open', on);
+    more.setAttribute('aria-expanded', on);
+    stepMenu.inert = !on;
+    if (on) stepItems[at].focus({ preventScroll: true }); else if (stepMenu.contains(document.activeElement)) more.focus({ preventScroll: true });
+  }
+  stepMenu.inert = true;
+  more.setAttribute('aria-expanded', false);
+  stepNav.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') openMenu(false);
+    const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+    const now = stepItems.indexOf(document.activeElement);
+    if (!move || now < 0) return;
+    event.preventDefault();
+    stepItems[(now + move + stepItems.length) % stepItems.length].focus();
+  });
+  [goBack, goOn, more].forEach((node) => applyGlass(node, { edge: 18, bend: 28 }));
+  // Donde la lente se dibuja a mano, siete más serían demasiado: los del menú llevan solo desenfoque.
+  stepItems.forEach((node) => applyGlass(node.lastChild, { edge: 16, bend: 26, lens: supportsRefraction() }));
+  const here = el('button', { type: 'button', class: 'here', onclick: () => side.scrollIntoView({ behavior: ctx.smooth(), block: 'start' }) }, el('strong'), el('span', {}, el('span'), icon('abajo')));
+  const order = el('p', { class: 'order muted' });
   const title = el('h2');
   const text = el('p', { class: 'coach-text', 'aria-live': 'polite' });
   const wells = el('div', { class: 'wells', role: 'radiogroup', 'aria-label': 'Colores de esta capa' });
@@ -199,7 +236,6 @@ export function createPaint(ctx) {
   const replay = el('button', { type: 'button', class: 'button', onclick: () => play() }, icon('repetir'), 'Repetir');
   const keep = el('button', { type: 'button', class: 'button', onclick: () => share() }, icon('guardar'), 'Guardar');
   const next = el('button', { type: 'button', class: 'button primary', onclick: () => (at === LAST ? reset() : go(at + 1)) });
-  const help = el('button', { type: 'button', class: 'link', onclick: () => lesson.scrollIntoView({ behavior: ctx.smooth(), block: 'start' }) }, icon('aprender'), 'Cómo se hace');
 
   // ---------- material y soporte
   const crafts = el('div', { class: 'crafts', role: 'radiogroup', 'aria-label': 'Material' }, techniques.map((t) => el('button', {
@@ -231,9 +267,10 @@ export function createPaint(ctx) {
     prepare();
     if (at === 0) teach();
   }
-  function namePath() { [...path.children].forEach((item, n) => { item.querySelector('span').textContent = phaseText(n).name; }); }
+  function namePath() { [...path.children].forEach((item, n) => { item.querySelector('span').textContent = stepItems[n].firstChild.textContent = phaseText(n).name; }); }
   /** Deja las capas hechas mientras se elige: al empezar ya están. */
-  function prepare() { if (data) stagesOf('foto', craft, surface).catch(() => {}); }
+  function prepare() { arrival.then(() => { if (data) stagesOf('foto', craft, surface).catch(() => {}); }); }
+  let arrival = Promise.resolve(); // mientras llega el cuadro no se calcula nada más
   let muestra;
   /** La bola de muestra, pintada de verdad con cada material. */
   const sample = () => (muestra ??= analyze(drawBall(), 300, 'muestra'));
@@ -249,11 +286,40 @@ export function createPaint(ctx) {
     }
   }
 
-  const panel = el('div', { class: 'panel' }, el('div', { class: 'coach' }, title, text), chooser, compareBox, wells, task, recipe,
-    el('div', { class: 'actions' }, fillOne, replay, keep, next), help);
+  const actions = el('div', { class: 'actions' }, fillOne, replay, keep, next);
+  const coach = el('div', { class: 'coach' }, order, title, text);
+  const steps = el('div', { class: 'panel-body' });
+  const taskRow = el('div', { class: 'task-row' });
+  const endRow = el('div', { class: 'end-row' });
+  const panel = el('section', { class: 'panel', 'aria-label': 'Paso actual' }, steps, actions);
   const lesson = el('div', { class: 'lesson' });
+  const tips = el('section', { class: 'tips', 'aria-label': 'Consejos y trucos' }, el('h2', {}, icon('bombilla'), 'Consejos y trucos'), lesson);
   const ambient = el('canvas', { class: 'ambient', width: 96, height: 72, 'aria-hidden': 'true' });
-  const studio = el('div', { class: 'studio', hidden: true }, ambient, path, bench, panel, lesson);
+  const side = el('div', { class: 'side' }, panel, tips);
+  const studio = el('div', { class: 'studio', hidden: true }, ambient, path, bench, side);
+  // En grande, el paso va en su panel y los mandos flotan sobre la mesa. En el móvil, lo que se toca al
+  // pintar flota bajo el cuadro, y la mezcla y los consejos esperan más abajo.
+  let clearGlass = [];
+  const settle = () => {
+    clearGlass.forEach((remove) => remove());
+    clearGlass = [];
+    openMenu(false);
+    if (wide.matches) {
+      view.append(pod);
+      steps.append(coach, chooser, compareBox, wells, task, recipe);
+      actions.append(fillOne, replay, keep, next);
+      clearGlass = [path, tools, pod].map((node) => applyGlass(node, { edge: 18, bend: 30 }));
+    } else {
+      tools.insertBefore(pod, leave);
+      steps.append(coach, recipe);
+      taskRow.append(task, fillOne);
+      endRow.append(replay, keep);
+      dock.append(chooser, compareBox, endRow, taskRow, wells, here);
+    }
+  };
+  wide.addEventListener('change', settle);
+  settle();
+  new ResizeObserver(() => { if (dock.offsetHeight) studio.style.setProperty('--dock', `${dock.offsetHeight}px`); }).observe(dock);
 
   // ---------- la lección bajo el cuadro
   const card = (name, heading, iconName, ...body) => el('article', { class: `tile ${name}` }, el('h3', {}, icon(iconName), heading), body);
@@ -290,6 +356,12 @@ export function createPaint(ctx) {
   };
   const paletteCard = () => card('palette', 'Los colores de tu imagen', 'mezclar', el('ul', {}, data.palette.slice(0, 10).map((c) => el('li', {}, paintSwatch(c.hex), el('span', { text: c.name }), el('small', { class: 'muted', text: `${Math.max(1, Math.round(c.share * 100))} %` })))));
   const needCard = () => card('need', `Qué necesitas para ${technique().name.toLowerCase()}`, 'cubo', list('ul', 'need-list', technique().need.map((item) => el('li', {}, icon('hecho'), item))));
+  // Cada consejo aparece al llegar a él.
+  const arrive = new IntersectionObserver((entries) => entries.filter((e) => e.isIntersecting).forEach(({ target }, i) => {
+    arrive.unobserve(target);
+    target.classList.remove('waiting');
+    target.animate([{ opacity: 0, transform: 'translateY(28px) scale(0.97)' }, { opacity: 1, transform: 'none' }], { duration: 560, delay: i * 60, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' });
+  }), { threshold: 0.08 });
   function teach() {
     if (!data) return;
     gestureRun++;
@@ -307,7 +379,9 @@ export function createPaint(ctx) {
         // La base clara de acuarela, lápices y rotuladores no usa el color contrario.
         !(at === 1 && !technique().opaque) && personal(at)];
     lesson.replaceChildren(...tiles.filter(Boolean));
-    if (!reducedMotion()) [...lesson.children].forEach((tile, i) => tile.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 60 + i * 55, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }));
+    lesson.scrollTop = 0;
+    arrive.disconnect();
+    if (!reducedMotion()) [...lesson.children].forEach((tile) => { tile.classList.add('waiting'); arrive.observe(tile); });
   }
 
   // ---------- receta en gotas
@@ -417,9 +491,15 @@ export function createPaint(ctx) {
     text.textContent = ready ? f.done : f.text;
     panel.classList.toggle('ready', !!ready);
     fillOne.disabled = !!layer?.done[well];
+    goBack.disabled = at === 0;
+    goOn.disabled = at === LAST;
+    goOn.classList.toggle('ready', !!ready || at === 0);
     [...path.children].forEach((item, n) => {
       const finished = n === 0 ? at > 0 : n < LAST && !!painter.layers[n - 1]?.done.every(Boolean);
       item.classList.toggle('done', finished && n !== at);
+      stepItems[n].classList.toggle('done', finished && n !== at);
+      stepItems[n].setAttribute('aria-checked', n === at);
+      stepItems[n].setAttribute('aria-label', `${phaseText(n).name}${finished && n !== at ? ', hecho' : ''}`);
       item.firstChild.setAttribute('aria-current', n === at ? 'step' : 'false');
     });
   }
@@ -451,6 +531,11 @@ export function createPaint(ctx) {
     const layered = painting();
     frame.dataset.mode = panel.dataset.mode = n === 0 ? 'look' : layered ? 'paint' : 'done';
     title.textContent = phaseText(n).title;
+    order.textContent = layered ? `Capa ${n} de ${LAST - 1}` : '';
+    here.firstChild.textContent = layered ? `${phaseText(n).name} · ${n} de ${LAST - 1}` : phaseText(n).name;
+    here.lastChild.firstChild.textContent = layered ? 'Mezcla y consejos' : 'Consejos';
+    if (before !== n && scrollY > 0) window.scrollTo({ top: 0, behavior: ctx.smooth() });
+    steps.scrollTop = 0;
     wells.hidden = recipe.hidden = fillOne.hidden = hatch.hidden = veil.hidden = marks.hidden = erase.hidden = task.hidden = guide.hidden = toZone.hidden = !layered;
     if (before !== n) zoom.reset(before !== null);
     chooser.hidden = n !== 0;
@@ -475,7 +560,7 @@ export function createPaint(ctx) {
       hint.hidden = false;
     } else hint.hidden = true;
     if (before !== n && !reducedMotion()) {
-      [...panel.children].filter((c) => !c.hidden).forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: i * 40, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }));
+      (wide.matches ? [...steps.children, actions] : [...dock.children]).filter((c) => !c.hidden).forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 380, delay: i * 40, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }));
       if (n === LAST) { frame.classList.remove('shine'); void frame.offsetWidth; frame.classList.add('shine'); }
     }
     const spot = path.children[n];
@@ -683,10 +768,20 @@ export function createPaint(ctx) {
   function tint() { const on = !studio.hidden && !root.hidden; ctx.backdrop(on ? ambient : null, 0.42); }
   function show(state) {
     door.hidden = state !== 'door';
-    busy.hidden = state !== 'busy';
+    busy.hidden = true;
+    door.classList.remove('sending');
+    door.inert = false;
     studio.hidden = state !== 'studio';
     document.body.classList.toggle('in-studio', state === 'studio' && !root.hidden);
     tint();
+  }
+  /** El estudio se monta alrededor del cuadro mientras este llega. */
+  function assemble() {
+    if (reducedMotion()) return;
+    const pieces = wide.matches
+      ? [[path, '0, -30px'], [tools, '-40px, 0'], [pod, '0, 40px'], [panel, '60px, 0'], [tips, '60px, 0']]
+      : [[tools, '0, -20px'], [dock, '0, 40px'], [goBack, '0, 60px'], [goOn, '0, 60px'], [more, '0, 60px']];
+    pieces.forEach(([node, move], i) => node.animate([{ opacity: 0, transform: `translate(${move})` }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 260 + i * 70, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }));
   }
   async function start(source) {
     const mine = ++loadToken;
@@ -694,11 +789,13 @@ export function createPaint(ctx) {
     replaying++;
     going++;
     status.textContent = '';
-    show('busy');
+    busy.hidden = false;
+    door.classList.add('sending');
+    door.inert = true;
     try {
       const result = await analyze(await source, MAX, 'foto');
       if (mine !== loadToken) return;
-      painter?.stop();
+      painter?.release();
       [...madeStages.keys()].filter((name) => name.startsWith('foto')).forEach((name) => madeStages.delete(name));
       data = result;
       photo.width = data.width;
@@ -727,13 +824,17 @@ export function createPaint(ctx) {
         },
       });
       at = 0;
-      zoom.reset(false);
+      let arrived;
+      arrival = new Promise((resolve) => { arrived = resolve; });
       show('studio');
+      zoom.reset(false);
       showCraft();
       go(0);
-      paintCrafts().catch(() => {});
       window.scrollTo(0, 0);
-      if (!reducedMotion()) bench.animate([{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' });
+      assemble();
+      const tint = data.palette[0].hex;
+      const move = brush.for(canvas);
+      reveal(frame, data.picture, { onBrush: (x, y) => move(x, y, tint) }).then(() => { arrived(); paintCrafts().catch(() => {}); });
     } catch (error) {
       if (mine !== loadToken) return;
       console.warn(error);
@@ -747,12 +848,14 @@ export function createPaint(ctx) {
     loadToken++;
     replaying++;
     going++;
-    painter?.stop();
+    painter?.release();
+    openMenu(false);
     data = painter = null;
     [...madeStages.keys()].filter((name) => name.startsWith('foto')).forEach((name) => madeStages.delete(name));
     show('door');
-    playDemo();
     window.scrollTo(0, 0);
+    playDemo();
+    if (!reducedMotion()) [...door.children].forEach((node, i) => node.animate([{ opacity: 0, transform: 'scale(0.96)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: i * 70, easing: 'cubic-bezier(0.16, 1, 0.3, 1)', fill: 'backwards' }));
   }
 
   const root = el('section', { class: 'screen paint-screen' }, status, door, busy, studio, file);
@@ -764,6 +867,6 @@ export function createPaint(ctx) {
     el: root,
     title: 'Pintar',
     show() { document.body.classList.toggle('in-studio', !studio.hidden); tint(); if (!door.hidden) playDemo(); else if (data && at === LAST) go(LAST); },
-    hide() { demoRun++; replaying++; gestureRun++; replay.disabled = false; document.body.classList.remove('in-studio'); ctx.backdrop(null); },
+    hide() { openMenu(false); demoRun++; replaying++; gestureRun++; replay.disabled = false; document.body.classList.remove('in-studio'); ctx.backdrop(null); },
   };
 }

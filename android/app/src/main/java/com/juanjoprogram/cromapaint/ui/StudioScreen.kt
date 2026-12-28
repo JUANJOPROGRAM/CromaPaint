@@ -1,4 +1,5 @@
-// Taller de Pintar: camino de capas, lienzo, panel y la lección debajo del cuadro.
+// El estudio de Pintar. En grande: mesa a toda altura y dos paneles, sin desplazar la página. En estrecho:
+// Pocket.kt.
 package com.juanjoprogram.cromapaint.ui
 
 import android.graphics.Bitmap
@@ -7,6 +8,12 @@ import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.heading
+import com.juanjoprogram.cromapaint.ui.glass.rememberGlassBackdrop
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,10 +38,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,8 +47,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -62,9 +64,7 @@ import com.juanjoprogram.cromapaint.paint.animate
 import com.juanjoprogram.cromapaint.paint.animateFor
 import com.juanjoprogram.cromapaint.ui.glass.GlassBackdrop
 import com.juanjoprogram.cromapaint.ui.glass.glassSource
-import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 
 /** El fondo del taller es la propia foto muy desenfocada. Se calcula una vez. */
 private fun ambientOf(photo: Bitmap): Bitmap {
@@ -90,15 +90,12 @@ fun StudioScreen(vm: AppViewModel, studio: Studio, backdrop: GlassBackdrop, wide
     LaunchedEffect(studio, studio.progress) { if (studio.replaying == 0) studio.painter.animate() }
     Replay(studio, reduce)
 
-    val scroll = rememberScrollState()
-    val scope = rememberCoroutineScope()
-    var lessonTop by remember { mutableIntStateOf(0) }
-    val help: () -> Unit = {
-        scope.launch { if (reduce) scroll.scrollTo(lessonTop) else scroll.animateScrollTo(lessonTop) }
-    }
-    val lesson = Modifier.onGloballyPositioned { lessonTop = it.positionInParent().y.roundToInt() }
+    val source = remember(studio) { MutableInteractionSource() }
+    val peek = remember(studio) { Peek(source) }
+    val pressed by source.collectIsPressedAsState()
+    val peeking = pressed || peek.held
 
-    Box(Modifier.fillMaxSize()) {
+    val back: @Composable () -> Unit = {
         Box(Modifier.fillMaxSize().glassSource(backdrop).background(Ui.bg)) {
             Image(
                 ambient, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.42f,
@@ -106,54 +103,67 @@ fun StudioScreen(vm: AppViewModel, studio: Studio, backdrop: GlassBackdrop, wide
             )
             behind()
         }
-        BoxWithConstraints(
-            Modifier.fillMaxSize().then(side).statusBarsPadding().navigationBarsPadding(),
-            Alignment.TopCenter,
-        ) {
-            val ratio = studio.width.toFloat() / studio.height
-            val height = maxHeight
-            val panel = if (maxWidth >= 840.dp) 340.dp else 290.dp
-            if (maxWidth >= 620.dp) {
-                Row(Modifier.widthIn(max = 1120.dp).fillMaxSize().padding(horizontal = 16.dp), Arrangement.spacedBy(20.dp)) {
-                    Column(
-                        Modifier.weight(1f).verticalScroll(scroll).padding(vertical = 8.dp),
-                        Arrangement.spacedBy(12.dp),
-                        Alignment.CenterHorizontally,
-                    ) {
-                        Header(vm, studio, backdrop, gear = !wide)
-                        Easel(vm, studio, ((height - 150.dp) * ratio).coerceAtLeast(230.dp), wide = true)
-                        StudioLesson(vm, studio, lesson)
-                    }
-                    Column(
-                        Modifier.width(panel).verticalScroll(rememberScrollState())
-                            .padding(top = 8.dp, bottom = 16.dp),
-                    ) {
-                        Panel(vm, studio, wrap = true, onHelp = help)
-                    }
+    }
+    if (wide) {
+        Box(Modifier.fillMaxSize()) {
+            back()
+            Desk(vm, studio, peek, peeking, side)
+        }
+    } else {
+        Pocket(vm, studio, peek, peeking, back)
+    }
+}
+
+/** Pantallas grandes: la mesa y, a su derecha, el paso y los consejos. */
+@Composable
+private fun Desk(vm: AppViewModel, studio: Studio, peek: Peek, peeking: Boolean, side: Modifier) {
+    BoxWithConstraints(Modifier.fillMaxSize().then(side).statusBarsPadding().navigationBarsPadding().padding(top = 16.dp, bottom = 16.dp, end = 16.dp)) {
+        val column = if (maxWidth >= 860.dp) 360.dp else 300.dp
+        val height = maxHeight
+        Row(Modifier.fillMaxSize(), Arrangement.spacedBy(16.dp)) {
+            // El cristal de los mandos es hermano de la mesa: así puede doblar lo que pasa por debajo.
+            val table = rememberGlassBackdrop()
+            // Sin animación de entrada: aquí llega el cuadro y su sitio no puede moverse.
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                Box(Modifier.fillMaxSize().glassSource(table).clip(TableShape).background(Ui.table)) {
+                    Window(vm, studio, peeking, TableFree, TableShape, 64.dp, Modifier.fillMaxSize())
                 }
-            } else {
-                Column(
-                    Modifier.widthIn(max = 640.dp).fillMaxSize().verticalScroll(scroll)
-                        .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 16.dp),
-                    Arrangement.spacedBy(12.dp),
-                    Alignment.CenterHorizontally,
+                Box(
+                    Modifier.align(Alignment.TopCenter).padding(12.dp).widthIn(max = 640.dp).fillMaxWidth()
+                        .enter(0, studio).clip(RoundedCornerShape(28.dp)).background(Ui.pane).border(1.dp, Ui.line, RoundedCornerShape(28.dp))
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
                 ) {
-                    Header(vm, studio, backdrop, gear = !wide)
-                    Easel(vm, studio, ((height - 440.dp) * ratio).coerceAtLeast(260.dp), wide = false)
-                    Panel(vm, studio, wrap = false, onHelp = help)
-                    StudioLesson(vm, studio, lesson)
+                    Path(vm, studio)
                 }
+                ToolColumn(vm, studio, peek, table, Modifier.align(Alignment.CenterStart).padding(start = 12.dp, top = 80.dp, bottom = 12.dp).enter(1, studio))
+                ZoomPod(studio, table, Modifier.align(Alignment.BottomEnd).padding(12.dp).enter(2, studio))
+            }
+            Column(Modifier.width(column).fillMaxHeight().enter(1, studio), Arrangement.spacedBy(16.dp)) {
+                // Los consejos conservan al menos una cuarta parte del alto.
+                Panel(vm, studio, wrap = true, Modifier.heightIn(max = height * 0.74f))
+                Tips(vm, studio, Modifier.weight(1f))
             }
         }
     }
 }
 
-/** El camino y, sin barra lateral, el botón de ajustes. Se desplaza con la página para no tapar nada. */
+/** «Consejos y trucos», con su propio desplazamiento. */
 @Composable
-private fun Header(vm: AppViewModel, studio: Studio, backdrop: GlassBackdrop, gear: Boolean) {
-    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { Path(vm, studio) }
-        if (gear) GlassButton(Icons.Settings, "Ajustes", backdrop, { vm.sheet = Sheet.SETTINGS })
+private fun Tips(vm: AppViewModel, studio: Studio, modifier: Modifier) {
+    val scroll = remember(studio.at) { ScrollState(0) }
+    Column(modifier.fillMaxWidth().pane().padding(start = 20.dp, end = 20.dp, top = 18.dp)) {
+        TipsTitle()
+        Box(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll)) {
+            StudioLesson(vm, studio, flat = true, Modifier.padding(bottom = 20.dp))
+        }
+    }
+}
+
+@Composable
+fun TipsTitle() {
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(Icons.Bulb, null, Modifier.size(22.dp), MaterialTheme.colorScheme.primary)
+        Text("Consejos y trucos", Modifier.semantics { heading() }, color = Ui.text, style = MaterialTheme.typography.titleLarge)
     }
 }
 
@@ -185,7 +195,7 @@ private fun Replay(studio: Studio, reduce: Boolean) {
     }
 }
 
-/** El camino Mira, las cinco capas y Listo. Se puede tocar. */
+/** El camino Mira, las cinco capas y Listo, Se puede tocar. */
 @Composable
 private fun Path(vm: AppViewModel, studio: Studio) {
     val accent = MaterialTheme.colorScheme.primary

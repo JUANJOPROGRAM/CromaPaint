@@ -31,6 +31,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -65,7 +66,8 @@ fun PaintScreen(vm: AppViewModel) {
     }
     Screen(
         "Pinta tu foto",
-        first = { Demo(vm) },
+        // Mientras se prepara la imagen, la portada se atenúa.
+        first = { Box(Modifier.alpha(if (vm.loading) 0.45f else 1f)) { Demo(vm) } },
         second = {
             Body("La convierto en un dibujo y tú la pintas con el dedo, capa a capa.")
             if (vm.loading) {
@@ -101,7 +103,8 @@ private fun Samples(vm: AppViewModel) {
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Image(
-                    thumb, null, Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(ControlShape),
+                    thumb, null,
+                    Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(ControlShape),
                     contentScale = ContentScale.Crop,
                 )
                 // El margen evita que las esquinas redondeadas corten las letras.

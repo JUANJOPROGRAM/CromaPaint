@@ -1,8 +1,8 @@
 // Sin conexión: se guarda todo. Con conexión manda la red, así nunca bloquea una actualización.
-const CACHE = 'cromapaint-v1.3.1';
+const CACHE = 'cromapaint-v1.5.1';
 const FILES = [
   './', 'manifest.webmanifest', 'css/app.css', 'css/liquid-glass.css', 'data/content.json', 'data/tecnicas.json',
-  'js/main.js', 'js/store.js', 'js/ui.js', 'js/wheel-view.js', 'js/worker.js', 'js/painter.js', 'js/samples.js', 'js/sidebar.js', 'js/side-glass.js', 'js/studio.js', 'js/zoom.js', 'js/mirror-glass.js', 'js/color.js', 'js/guide.js', 'js/liquid-glass.js',
+  'js/main.js', 'js/store.js', 'js/ui.js', 'js/wheel-view.js', 'js/worker.js', 'js/painter.js', 'js/samples.js', 'js/sidebar.js', 'js/side-glass.js', 'js/studio.js', 'js/zoom.js', 'js/reveal.js', 'js/mirror-glass.js', 'js/color.js', 'js/guide.js', 'js/liquid-glass.js',
   'js/screens/circulo.js', 'js/screens/mezclar.js', 'js/screens/lienzo.js', 'js/screens/pintar.js', 'js/screens/aprender.js',
   'icons/icon.svg', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png',
 ];

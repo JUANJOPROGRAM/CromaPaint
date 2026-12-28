@@ -272,7 +272,9 @@ input[type='range'].glass-slider { height: 44px; }
 .samples canvas { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: 16px; }
 .private { display: flex; align-items: center; gap: 6px; }
 .private .icon { width: 18px; height: 18px; }
-.studio-busy { display: grid; place-content: center; justify-items: center; gap: 20px; min-height: 50vh; font-weight: 600; }
+.studio-busy { position: fixed; z-index: 25; left: 50%; top: 50%; translate: -50% -50%; display: grid; justify-items: center; gap: 18px; padding: 34px 28px 22px; border-radius: 28px; background: var(--surface); box-shadow: var(--shade); font-weight: 600; white-space: nowrap; animation: appear 0.3s 0.15s both; }
+.door > * { transition: opacity 0.3s; }
+.door.sending > * { opacity: 0.35; }
 .drops { display: flex; gap: 10px; }
 .drops i { width: 26px; height: 26px; border-radius: 50%; background: #f7d417; animation: drip 0.9s ease-in-out infinite alternate; }
 .drops i:nth-child(2) { background: #d22630; animation-delay: 0.15s; }
@@ -282,7 +284,8 @@ input[type='range'].glass-slider { height: 44px; }
 
 /* ---------- pintar: taller ---------- */
 .in-studio .small-title { visibility: hidden; }
-.studio { --room: 512px; display: grid; gap: 12px; justify-items: center; }
+.in-studio { overflow-x: clip; }
+.studio { --room: 560px; display: grid; gap: 12px; justify-items: center; }
 /* El color de la foto llena el fondo. Ya viene desenfocado: aquí no hay ningún filtro que recalcular. */
 .ambient { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0.42; pointer-events: none; }
 .path { display: flex; width: calc(100% - 52px); justify-self: start; margin: -46px 0 0; padding: 0; overflow-x: auto; list-style: none; scrollbar-width: none; position: relative; }
@@ -302,11 +305,11 @@ input[type='range'].glass-slider { height: 44px; }
 .window .easel { margin: 0 auto; transform-origin: 0 0; }
 .window .easel.gliding { transition: transform 0.46s var(--glide); }
 .grabbing .work { cursor: grab !important; }
-.pod { position: absolute; right: 8px; bottom: 8px; display: flex; border-radius: 99px; background: rgb(20 20 20 / 0.66); color: #fff; transition: opacity 0.2s; }
+.pod { display: flex; border-radius: 99px; color: var(--glass-text); transition: opacity 0.2s; }
 .pod button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 99px; background: none; color: inherit; font-size: 13px; font-weight: 600; }
 .pod button:active { transform: scale(0.92); }
 .pod button:disabled { opacity: 0.4; }
-.pod [aria-pressed='true'] { background: #fff; color: #171717; }
+.pod [aria-pressed='true'] { background: var(--accent); color: var(--on-accent); }
 .pod .icon { width: 21px; height: 21px; }
 .pod .level { width: 52px; }
 .busy-hand .pod { opacity: 0.2; }
@@ -354,6 +357,9 @@ input[type='range'].glass-slider { height: 44px; }
 /* Detrás del panel solo está ese fondo ya borroso: basta un velo y su filo. */
 .panel { display: flex; flex-direction: column; gap: 12px; width: 100%; min-width: 0; padding: 16px; border-radius: 28px; background: var(--pane); box-shadow: var(--edge), 0 8px 26px rgb(0 0 0 / 0.16); color: var(--glass-text); }
 .panel .muted { color: var(--soft); }
+.side, .panel-body { display: flex; flex-direction: column; gap: 12px; width: 100%; min-width: 0; }
+.order { font-size: 14px; line-height: 18px; font-weight: 600; }
+.order:empty { display: none; }
 .coach h2 { font-size: 20px; line-height: 25px; letter-spacing: -0.01em; text-wrap: balance; }
 .coach-text { margin-top: 2px; font-size: 15px; line-height: 20px; color: var(--soft); }
 .ready .coach-text { color: var(--glass-text); font-weight: 600; }
@@ -391,8 +397,14 @@ input[type='range'].glass-slider { height: 44px; }
 .crafts canvas { display: block; width: 100%; aspect-ratio: 3 / 2; border-radius: 12px; background: var(--fill); }
 .crafts [aria-checked='true'] { background: var(--accent); color: var(--on-accent); }
 
+/* Círculos sueltos de cristal para moverse entre pasos. Solo en pantallas pequeñas. */
+.step-nav, .dock { display: none; }
+
 /* ---------- pintar: la lección bajo el cuadro ---------- */
-.lesson { display: grid; gap: 12px; width: 100%; scroll-margin-top: 16px; }
+.lesson { display: grid; gap: 12px; width: 100%; }
+.tips > h2 { display: flex; align-items: center; gap: 10px; font-size: 20px; line-height: 25px; letter-spacing: -0.01em; }
+.tips > h2 .icon { color: var(--accent); }
+.waiting { opacity: 0; }
 .tile { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 18px; border-radius: 24px; background: var(--pane); box-shadow: var(--edge); }
 .tile h3 { display: flex; align-items: center; gap: 10px; }
 .tile h3 .icon { width: 22px; height: 22px; color: var(--accent); }
@@ -414,8 +426,6 @@ input[type='range'].glass-slider { height: 44px; }
 .palette li span:nth-child(2) { flex: 1; min-width: 0; }
 .palette li span:nth-child(2)::first-letter { text-transform: uppercase; }
 @keyframes invite { to { transform: scale(1.04); } }
-.link { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; margin: -6px 0 -10px; padding: 0; border: 0; background: none; font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--rim); text-underline-offset: 4px; }
-.link .icon { width: 20px; height: 20px; }
 .how { display: flex; flex-direction: column; gap: 10px; margin: 0; padding-left: 20px; list-style: disc; }
 .how li::marker { color: var(--accent); }
 
@@ -536,24 +546,83 @@ dialog.sheet.settings::backdrop { background: rgb(0 0 0 / 0.25); }
 }
 
 @media (max-width: 899px) {
-  /* Pintando no hace falta la barra: el lienzo y sus colores caben sin desplazar. */
-  .in-studio nav.glass-tabs, .in-studio .topbar::before { display: none; }
-  .in-studio main { padding-bottom: max(16px, env(safe-area-inset-bottom)); }
-  .task small, .panel[data-mode='paint']:not(.ready) .coach-text { display: none; }
-  .easel-tools > .tool, .easel-tools .pod button { flex: 0 1 44px; min-width: 0; }
-  .easel-tools .pod { position: static; background: var(--pane); box-shadow: var(--edge); color: var(--glass-text); }
-  .easel-tools .pod :is(.level, [aria-label='Mover el cuadro']) { display: none; }
-  .zoom-hint { bottom: 8px; left: 50%; right: auto; translate: -50%; white-space: nowrap; }
-  .panel[data-mode='done'] .actions { flex-wrap: wrap; }
-  .panel[data-mode='done'] .primary { flex-basis: 100%; }
-  .panel[data-mode='look'] { gap: 10px; }
+  /* El cuadro ocupa la pantalla y todo lo demás flota encima, en círculos sueltos. */
+  .in-studio nav.glass-tabs, .in-studio .topbar::before, .path, .order, .actions { display: none; }
+  .in-studio main { padding: 0; }
+  .in-studio .status { position: fixed; z-index: 25; inset: calc(var(--top) + 8px) 16px auto; }
+  .studio { --orb: 54px; --low: max(14px, env(safe-area-inset-bottom)); display: block; }
+  .bench { display: block; height: 100svh; }
+  .studio .window { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: calc(var(--top) + 8px) 16px calc(var(--dock, 240px) + 14px); overflow: hidden; border-radius: 0; }
+  .studio .window > .easel { flex: none; width: min(100%, (100svh - var(--top) - var(--dock, 240px) - 22px) * var(--ratio, 1.33)); min-width: 0; margin: 0; border-radius: 22px; }
+  .easel-tools { position: absolute; z-index: 2; left: max(16px, env(safe-area-inset-left)); top: calc(env(safe-area-inset-top) + 6px); justify-content: flex-start; gap: 6px; width: auto; }
+  .easel-tools .pod { gap: 6px; }
+  .easel-tools .tool, .easel-tools .pod button { flex: none; width: min(44px, (100vw - 72px) / 7); height: min(44px, (100vw - 72px) / 7); padding: 0; border-radius: 50%; }
+  .easel-tools .pod button { background: var(--pane); box-shadow: var(--edge); }
+  .easel-tools .pod :is([aria-label='Alejar'], [aria-label='Acercar'], [aria-label='Mover el cuadro']), .studio:not(.near) .easel-tools .level { display: none; }
+  .easel-tools .pod .level { font-size: 11px; letter-spacing: -0.02em; }
+  .easel-tools .tool[aria-pressed='true'] { background: var(--accent); }
+  .zoom-hint { bottom: calc(var(--dock, 240px) + 26px); left: 50%; right: auto; translate: -50%; white-space: nowrap; }
+
+  .dock { position: absolute; z-index: 2; inset: auto 0 0; display: flex; flex-direction: column; gap: 10px; padding: 0 16px var(--low); color: var(--glass-text); pointer-events: none; transition: opacity 0.2s; }
+  .dock > * { pointer-events: auto; }
+  /* Con el cuadro acercado, un velo separa los mandos de lo que pasa por detrás. */
+  .dock::before { content: ''; position: absolute; inset: -36px 0 0; z-index: -1; background: linear-gradient(transparent, var(--bg) 46px); opacity: 0; transition: opacity 0.25s; pointer-events: none; }
+  .near .dock::before { opacity: 0.86; }
+  .near .easel-tools :is(.tool:not([aria-pressed='true']), .pod button) { background: color-mix(in srgb, var(--bg) 78%, transparent); }
+  .busy-hand .dock, body:has(.busy-hand) .step-nav { opacity: 0.35; }
+  body:has(.step-nav.open) .dock { opacity: 0.15; }
+  .dock .wells { margin: 0 -16px; padding: 4px 12px; }
+  .task-row, .end-row { display: flex; align-items: center; gap: 10px; }
+  .task-row:not(:has(> :not([hidden]))), .end-row:not(:has(> :not([hidden]))) { display: none; }
+  .task { flex: 1; min-width: 0; }
+  .task small { display: none; }
+  .task-row .button { flex: none; min-height: 44px; margin-left: auto; padding: 6px 18px; background: var(--pane); box-shadow: var(--edge); color: inherit; font-size: 15px; }
+  .end-row .button { flex: 1; min-height: 48px; background: var(--pane); box-shadow: var(--edge); color: inherit; }
+  .dock .chooser { gap: 10px; }
+  .dock .chooser .muted { display: none; }
+  .dock .segmented { background: var(--pane); }
+  .here { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 0; height: var(--orb); margin: 0 60px 0 122px; padding: 0 4px; border: 0; background: none; font-size: 13px; line-height: 17px; }
+  .here strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; font-size: 15px; line-height: 20px; white-space: nowrap; }
+  .here > span { display: flex; align-items: center; gap: 4px; color: var(--soft); white-space: nowrap; }
+  .here .icon { width: 14px; height: 14px; stroke-width: 2.4; }
+
+  .in-studio .step-nav { display: block; transition: opacity 0.2s; }
+  .orb { display: grid; place-items: center; width: 54px; height: 54px; padding: 0; border: 0; border-radius: 50%; color: var(--glass-text); }
+  .orb .icon { width: 24px; height: 24px; }
+  .step-nav > .orb { position: fixed; z-index: 22; bottom: max(14px, env(safe-area-inset-bottom)); transition: scale 0.2s var(--glide), opacity 0.2s; }
+  .step-nav > .orb:active { scale: 0.9; }
+  .step-nav > .orb:disabled .icon { opacity: 0.35; }
+  .step-nav > .back { left: max(16px, env(safe-area-inset-left)); }
+  .step-nav > .on { left: calc(max(16px, env(safe-area-inset-left)) + 62px); }
+  .step-nav > .more { right: max(16px, env(safe-area-inset-right)); }
+  .step-nav > .on.ready { background: var(--accent); color: var(--on-accent); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .on.ready .glass-mirror { display: none; }
+  .more .icon { transition: rotate 0.35s var(--glide); }
+  .open .more .icon { rotate: 90deg; }
+  .step-scrim { position: fixed; inset: 0; z-index: 21; background: rgb(0 0 0 / 0.66); opacity: 0; visibility: hidden; transition: opacity 0.25s, visibility 0.25s; }
+  .step-menu { position: fixed; z-index: 22; right: max(16px, env(safe-area-inset-right)); bottom: calc(max(14px, env(safe-area-inset-bottom)) + 64px); display: flex; flex-direction: column; align-items: flex-end; gap: 8px; visibility: hidden; transition: visibility 0.25s; }
+  .step-menu button { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: #fff; font-weight: 600; opacity: 0; transform: translateY(calc((var(--n) + 1) * 34px)) scale(0.4); transform-origin: right center; transition: transform 0.2s ease-in, opacity 0.15s; }
+  .step-menu .orb { position: relative; width: 50px; height: 50px; font-style: normal; }
+  .open .step-scrim { opacity: 1; visibility: visible; transition: opacity 0.25s; }
+  .open .step-menu { visibility: visible; transition: none; }
+  .open .step-menu button { opacity: 1; transform: none; transition: transform 0.46s cubic-bezier(0.3, 1.45, 0.5, 1) calc(var(--n) * 26ms), opacity 0.2s calc(var(--n) * 26ms); }
+  .step-menu [aria-checked='true'] .orb { background: var(--accent); color: var(--on-accent); -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+  .step-menu .done .orb::before { content: ''; position: absolute; right: 1px; top: 1px; width: 13px; height: 13px; border: 2px solid #171717; border-radius: 50%; background: var(--accent); }
+
+  .side { padding: calc(var(--top) + 4px) 16px calc(92px + env(safe-area-inset-bottom)); }
+  .tips { display: grid; gap: 12px; margin-top: 8px; }
 }
-/* Teléfono tumbado: lienzo a un lado y colores al otro. */
+/* Teléfono tumbado: el cuadro a un lado y los mandos al otro. */
 @media (max-width: 899px) and (max-height: 480px) and (orientation: landscape) {
-  .studio { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
-  .path { grid-column: 1 / 3; }
-  .path, .lesson { grid-column: 1 / 3; }
-  .studio .window > .easel { width: min(100%, (100dvh - 84px) * var(--ratio, 1.33)); }
+  .studio .window { width: 50%; padding: calc(var(--top) + 4px) 6px 14px max(16px, env(safe-area-inset-left)); }
+  .studio .window > .easel { width: min(100%, (100svh - var(--top) - 18px) * var(--ratio, 1.33)); }
+  .dock { left: 51%; }
+  .dock::before { left: 0; }
+  .step-nav > .back { left: calc(51% + 16px); }
+  .step-nav > .on { left: calc(51% + 78px); }
+  .step-menu { display: grid; grid-template-columns: repeat(4, auto); gap: 10px 14px; }
+  .step-menu button { flex-direction: column-reverse; gap: 4px; font-size: 13px; }
+  .zoom-hint { bottom: 20px; }
 }
 
 /* ---------- barra lateral ---------- */
@@ -574,7 +643,6 @@ dialog.sheet.settings::backdrop { background: rgb(0 0 0 / 0.25); }
   .side-off { padding-left: 0; }
   .side-off :is(.sidebar, .side-back) { transform: translateX(-264px); opacity: 0; visibility: hidden; }
   .side-off main { padding-left: max(20px, 76px - max(0px, (100vw - 1120px) / 2)); }
-  .side-off.in-studio main { max-width: 1480px; padding-left: max(20px, 76px - max(0px, (100vw - 1480px) / 2)); }
   .side-off .topbar { left: 60px; }
   .side-off dialog.sheet.settings { left: 24px; }
   .side-off .side-show { display: grid; position: fixed; left: 16px; top: 16px; z-index: 20; animation: appear 0.4s 0.2s both; }
@@ -593,31 +661,48 @@ dialog.sheet.settings::backdrop { background: rgb(0 0 0 / 0.25); }
 
   .door { grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 36px; align-items: center; min-height: calc(100vh - 80px); }
   .door-text h1 { font-size: 44px; line-height: 50px; }
-  .studio { --room: 236px; grid-template-columns: minmax(0, 1fr) 340px; grid-template-rows: auto auto 1fr; gap: 16px 24px; }
-  .easel-tools { gap: 8px; }
-  .tool { width: auto; padding: 0 18px; }
+  /* Estudio: mesa a pantalla completa, mandos flotando y dos paneles a la derecha. */
+  .in-studio { overflow: hidden; }
+  .in-studio main { max-width: none; height: 100dvh; margin: 0; padding: 16px 16px 16px 0; }
+  .side-off.in-studio main { padding-left: 16px; }
+  .in-studio .paint-screen { height: 100%; }
+  .in-studio .status { position: fixed; z-index: 25; }
+  .studio { grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: minmax(0, 1fr); gap: 16px; height: 100%; }
+  .studio .bench { grid-area: 1 / 1; height: 100%; }
+  .studio .window { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 92px 28px 72px 112px; overflow: hidden; border-radius: 30px; background: rgb(0 0 0 / 0.22); }
+  [data-theme='light'] .studio .window { background: rgb(0 0 0 / 0.07); }
+  .studio .window > .easel { flex: none; width: min(100%, (100dvh - 196px) * var(--ratio, 1.33)); min-width: 0; margin: 0; border-radius: 14px; }
+  .studio .path { position: relative; grid-area: 1 / 1; z-index: 2; place-self: start center; width: min(640px, 100% - 24px); margin: 12px 0 0; padding: 7px 8px 8px; overflow: visible; border-radius: 28px; }
+  .side-off .studio .path { width: min(640px, 100% - 152px); }
+  .studio .easel-tools { position: absolute; left: 12px; top: 50%; z-index: 2; flex-direction: column; flex-wrap: nowrap; gap: 2px; width: 84px; margin-top: 32px; padding: 6px; translate: 0 -50%; border-radius: 28px; }
+  .studio .easel-tools .tool { flex-direction: column; gap: 4px; width: 100%; height: auto; min-height: 62px; padding: 8px 2px; border-radius: 22px; background: none; box-shadow: none; font-size: 12px; line-height: 14px; }
+  .studio .easel-tools .tool[aria-pressed='true'] { background: var(--accent); }
+  .studio .pod { position: absolute; right: 12px; bottom: 12px; }
+  /* Con el cuadro entero no hay nada detrás de los mandos que doblar: la lente solo trabaja al acercar. */
+  .studio:not(.near) .liquid-glass { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background: var(--pane); box-shadow: var(--edge); }
+  .side { height: 100%; min-height: 0; gap: 16px; }
+  .panel-body { flex: 0 1 auto; min-height: 0; margin: -8px; padding: 8px; overflow-y: auto; scrollbar-width: none; }
+  .panel-body > * { flex: none; }
+  .tips { display: flex; flex: 1 1 0; flex-direction: column; gap: 4px; width: 100%; min-height: 26%; padding: 18px 20px 0; border-radius: 28px; background: var(--pane); box-shadow: var(--edge), 0 8px 26px rgb(0 0 0 / 0.16); color: var(--glass-text); }
+  .tips .lesson { flex: 1; align-content: start; gap: 0; min-height: 0; margin: 0 -20px; padding: 0 20px 20px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--off) transparent; -webkit-mask: linear-gradient(transparent, #000 14px calc(100% - 28px), transparent); mask: linear-gradient(transparent, #000 14px calc(100% - 28px), transparent); }
+  .tips .tile { padding: 16px 0; border-radius: 0; background: none; box-shadow: none; }
+  .tips .tile + .tile { border-top: 1px solid var(--line); }
   .tool:hover { background: var(--fill); }
   .tool[aria-pressed='true']:hover { background: var(--accent); }
   .bench { align-items: stretch; }
-  .easel-tools { flex-wrap: wrap; justify-content: center; }
   .tool span { position: static; width: auto; height: auto; clip-path: none; }
-  .link { display: none; }
-  .lesson { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .tile { grid-column: span 3; }
-  .gesture, .steps, .tile.mine { grid-column: 1 / -1; }
-  .tip, .mistake, .why, .tile.tip { grid-column: span 2; }
-  .steps-list { grid-template-columns: 1fr 1fr; }
-  .gesture { grid-template-columns: 240px minmax(0, 1fr); gap: 20px; }
   .crafts { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; }
-  .path { grid-column: 1; width: 100%; margin: 0; }
-  .panel { grid-column: 2; grid-row: 1 / 4; position: sticky; top: 28px; align-self: start; max-height: calc(100vh - 56px); padding: 22px; overflow-y: auto; scrollbar-width: none; }
-  .panel .wells { flex-wrap: wrap; margin: 0 -6px; padding: 0; }
+  .panel { flex: 0 1 auto; min-height: 0; padding: 20px; }
+  .panel .wells { flex-wrap: wrap; gap: 2px 0; margin: 0 -4px; padding: 2px 0; }
+  .panel .wells button { width: 46px; height: 48px; }
   .actions { flex-wrap: wrap; }
   .actions .button { flex: 1 1 130px; }
   .actions .primary { flex-basis: 100%; }
 }
+/* Ventanas bajas: antes la tarea que la explicación. */
+@media (min-width: 900px) and (max-height: 820px) { .panel[data-mode="paint"]:not(.ready) .coach-text { display: none; } }
 @media (min-width: 900px) and (max-width: 1120px) {
-  .studio { grid-template-columns: minmax(0, 1fr) 290px; }
+  .studio { grid-template-columns: minmax(0, 1fr) 300px; }
 }
 
 @media (min-width: 1400px) { .presets { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

@@ -98,6 +98,7 @@ class AppViewModel(application: Application, handle: SavedStateHandle) : Android
     private var step by Saved(handle, "step", 0)
     var studio by mutableStateOf<Studio?>(null)
         private set
+
     var loading by mutableStateOf(false)
         private set
     var photoError by mutableStateOf<String?>(null)
@@ -113,13 +114,13 @@ class AppViewModel(application: Application, handle: SavedStateHandle) : Android
     fun chooseCraft(id: String) {
         craftState = id
         prefs.edit { putString("tecnica", id) }
-        studio?.prepare()
+        studio?.takeUnless { it.revealing }?.prepare()
     }
 
     fun chooseSurface(id: String) {
         surfaceState = id
         prefs.edit { putString("soporte", id) }
-        studio?.prepare()
+        studio?.takeUnless { it.revealing }?.prepare()
     }
 
     // La bola de muestra, pintada de verdad con cada material.
@@ -253,7 +254,8 @@ class AppViewModel(application: Application, handle: SavedStateHandle) : Android
                 studio?.dispose()
                 val made = Studio(prepared, steps, values, viewModelScope, { technique.id to surface }) { step = it }
                 made.go(resume)
-                if (resume == 0) made.prepare()
+                // Una imagen nueva entra a brochazos; las capas se preparan al terminar.
+                if (!keepStep) made.unveil() else if (resume == 0) made.prepare()
                 studio = made
                 photo = source
             } catch (e: CancellationException) {

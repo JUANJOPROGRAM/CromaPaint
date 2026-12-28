@@ -135,3 +135,23 @@ Con 4 colores y error mayor que 4, se prueba con los cuatro y hasta 32 partes.
 
 ## Bordes suaves (1.3.1)
 Las zonas se redondean con la mayoría de 5 x 5 en sus fronteras y la imagen de cada capa se suaviza solo ahí. La silueta de las rayas y el recorte de la pintura llevan borde gradual (`cover`), no de un píxel. Al completar una capa se pone la imagen calculada, para que las uniones sean exactas.
+
+## Versión 1.5: el estudio
+El usuario probó el efecto genio y la barra de pasos del móvil (1.4) y no le gustaron. Esto es lo que vale.
+
+**Entrada.** La portada se atenúa mientras se prepara la imagen. Después aparece un lienzo en blanco y la foto se pinta en él a brochazos: cinco pasadas anchas de lado a lado, alternando el sentido, con 34 cerdas cada una y el pincel delante (`js/reveal.js`, 1500 ms). El resto de piezas entra a la vez. Mientras dura no se calculan capas. Con «reducir movimiento», aparece sin más.
+
+**Pantallas grandes (900 px o más).** Sin desplazamiento de página. Barra lateral | mesa | dos paneles de 360 px.
+- Mesa: el cuadro en el centro; al acercar ocupa toda la mesa y pasa por debajo de los mandos. Arriba, la línea de progreso; a la izquierda, las herramientas en vertical; abajo a la derecha, el zoom.
+- A la derecha, arriba el paso (capa, colores, qué pintar, mezcla y botones siempre visibles) y abajo «Consejos y trucos», con su propio desplazamiento.
+- La lente de los mandos solo trabaja con el cuadro acercado (`.near`): si no, no hay nada que doblar y cuesta la mitad de los fotogramas.
+
+**Pantallas pequeñas.** La imagen es la protagonista: centrada, lo más grande que quepa, en una pantalla de 100svh. Todo lo demás flota encima en círculos sueltos, nunca en una barra.
+- Arriba, las herramientas (44 px): ver la foto, solo mi zona, rehacer, ir a lo que falta, zoom actual (solo si está acercado), otra foto; a la derecha, ajustes.
+- Bajo el cuadro: color y qué pintar con «Rellenar», y la fila de colores. En «Mira», el material y el soporte; en «Listo», la comparación con Repetir y Guardar.
+- Abajo, fijos, tres círculos de cristal de 54 px: atrás y adelante a la izquierda, ⋯ a la derecha. Adelante se rellena con el color de acento al terminar la capa.
+- ⋯ despliega hacia arriba los siete pasos, cada uno un círculo de cristal con su nombre al lado; salen del botón uno tras otro con un rebote. El actual va relleno y los hechos llevan un punto. Se cierra al elegir, al tocar fuera o con Escape.
+- En el centro, el paso y «Mezcla y consejos», que baja hasta la mezcla y los consejos. También se llega deslizando; los tres círculos siguen a mano.
+- Con el cuadro acercado llena la pantalla y un velo separa los mandos. Al pintar, los mandos se atenúan.
+
+**Cristal propio (iPhone, 1.5.1).** Nunca se retira para siempre. Si va lento, se dibuja menos a menudo (una cuarta parte del tiempo como mucho, y casi nada mientras se pinta). Si iOS le quita la memoria a WebGL, se rehace; mientras tanto queda el desenfoque del navegador. Al salir del cuadro se sueltan sus lienzos (`Painter.release`).

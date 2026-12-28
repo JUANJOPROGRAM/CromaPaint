@@ -107,6 +107,8 @@ object Ui {
     val glassShine get() = p.glassShine
     val sidePill get() = p.sidePill
     val pane get() = p.pane
+    /** La mesa de trabajo, un poco más oscura que el fondo. */
+    val table get() = if (light) Color(0x12000000) else Color(0x38000000)
     val sheet get() = p.sheet
     val none = Color(0x00000000)
 
