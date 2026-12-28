@@ -1,0 +1,8 @@
+bin/
+obj/
+publicado/
+salida/
+github/
+src/wwwroot/
+src/CromaPaint.ico
+.vs/

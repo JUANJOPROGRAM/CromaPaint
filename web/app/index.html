@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>CromaPaint</title>
+  <meta name="description" content="Aprende teoría del color pintando: círculo cromático, mezclas y guías a partir de tus fotos.">
+  <meta name="theme-color" content="#161616">
+  <meta name="color-scheme" content="dark light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="CromaPaint">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <script>
+    // Antes de pintar nada, para que no haya un destello del otro tema.
+    try {
+      var t = JSON.parse(localStorage.getItem('cromapaint:tema'));
+      document.documentElement.dataset.theme = t === 'claro' || (t !== 'oscuro' && matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="css/liquid-glass.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <button type="button" class="icon-button" id="back" aria-label="Volver a las lecciones" hidden></button>
+    <span class="small-title" aria-hidden="true"></span>
+    <button type="button" class="icon-button" id="settings" aria-label="Ajustes"></button>
+  </header>
+  <main tabindex="-1"></main>
+  <nav class="glass-tabs" aria-label="Secciones">
+    <div class="glass-bar" role="tablist"></div>
+  </nav>
+  <noscript><p class="fatal">CromaPaint necesita JavaScript.</p></noscript>
+</body>
+</html>

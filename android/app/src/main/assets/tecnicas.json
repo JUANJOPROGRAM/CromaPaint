@@ -1,0 +1,790 @@
+{
+ "surfaces": [
+  {
+   "id": "lienzo",
+   "name": "Lienzo",
+   "text": "La trama de la tela se nota y rompe un poco cada pincelada."
+  },
+  {
+   "id": "hoja",
+   "name": "Hoja lisa",
+   "text": "Trazo limpio y detalle fino. Admite poca agua y pocas capas."
+  },
+  {
+   "id": "grueso",
+   "name": "Papel grueso",
+   "text": "Tiene grano, aguanta agua y capas y apenas se ondula."
+  }
+ ],
+ "techniques": [
+  {
+   "id": "oleo",
+   "name": "Óleo",
+   "text": "Para pintar sin prisas y fundir colores con suavidad.",
+   "surfaces": [
+    "lienzo",
+    "grueso"
+   ],
+   "need": [
+    "Óleos",
+    "Pinceles de cerda",
+    "Lienzo o papel para óleo",
+    "Disolvente sin olor",
+    "Médium de aceite",
+    "Paleta y trapos"
+   ],
+   "phases": {
+    "base": {
+     "name": "Base",
+     "title": "Tiñe cada zona con su contrario",
+     "text": "Cubre cada zona con su complementario apagado, en una capa muy fina.",
+     "done": "Fondo puesto. Déjalo secar al tacto antes de seguir.",
+     "how": [
+      {
+       "title": "Mezcla apagado",
+       "text": "Toma el complementario de cada zona y quítale viveza con un poco de su opuesto."
+      },
+      {
+       "title": "Diluye poco",
+       "text": "Usa un poco de disolvente para que la pintura corra fina. Ventila bien la habitación."
+      },
+      {
+       "title": "Frota fino",
+       "text": "Extiende con un pincel ancho y retira lo que sobre con un trapo."
+      },
+      {
+       "title": "Espera paciente",
+       "text": "Deja secar uno o varios días, hasta que al tocar no manche."
+      }
+     ],
+     "why": "El color contrario que asoma entre pinceladas hace vibrar el de encima. Además, una base magra seca antes y sujeta las capas grasas.",
+     "tip": "Los trapos con aceite pueden arder solos. Extiéndelos a secar al aire o guárdalos en un bote metálico con agua.",
+     "mistake": "Poner la base gruesa: tarda semanas en secar. Retira el exceso con un trapo antes de que endurezca."
+    },
+    "color": {
+     "name": "Color",
+     "title": "Pon el color de cada zona",
+     "text": "Pinta cada zona con su color propio, plano y sin degradados.",
+     "done": "Colores en su sitio. La pintura ya parece la foto de lejos.",
+     "how": [
+      {
+       "title": "Mezcla suficiente",
+       "text": "Prepara en la paleta más cantidad de la que crees. Repetir un tono exacto cuesta mucho."
+      },
+      {
+       "title": "Algo más graso",
+       "text": "Usa la pintura casi sola o con una gota de médium, ya sin tanto disolvente."
+      },
+      {
+       "title": "Zonas grandes",
+       "text": "Empieza por las manchas mayores y deja las pequeñas para el final."
+      },
+      {
+       "title": "Bordes vivos",
+       "text": "Deja asomar un hilo de la base entre una zona y otra."
+      }
+     ],
+     "why": "Un color plano y bien mezclado te da un punto de partida claro. Sobre él las sombras y las luces se colocan sin dudas.",
+     "tip": "Limpia el pincel en el trapo cada vez que cambies de color. Así las mezclas no se apagan.",
+     "mistake": "Remover mucho sobre la capa de abajo ensucia el color. Deposita la pincelada y no la repases."
+    },
+    "sombras": {
+     "name": "Sombras",
+     "title": "Hunde las sombras sin negro",
+     "text": "Oscurece cada color con un poco de su complementario.",
+     "done": "Ya hay volumen. Las sombras siguen teniendo color.",
+     "how": [
+      {
+       "title": "Mezcla la sombra",
+       "text": "Parte del color de la zona y añade su opuesto en puntas de pincel."
+      },
+      {
+       "title": "Compara el tono",
+       "text": "Entrecierra los ojos y mira si tu mezcla es tan oscura como la de la foto."
+      },
+      {
+       "title": "Coloca la forma",
+       "text": "Pinta la sombra con su silueta real, no como un borde alrededor."
+      },
+      {
+       "title": "Funde poco",
+       "text": "Con un pincel seco y limpio, suaviza solo donde la foto lo pida."
+      }
+     ],
+     "why": "El complementario oscurece sin dejar el color sucio ni muerto. Cada sombra conserva parte de la luz de su zona.",
+     "tip": "Si el opuesto no oscurece bastante, añade un poco del mismo color en su versión más profunda.",
+     "mistake": "Una sombra que se vuelve gris parduzca tiene demasiado opuesto. Recupérala con más color de la zona."
+    },
+    "luces": {
+     "name": "Luces",
+     "title": "Carga las zonas de luz",
+     "text": "Aplica tonos claros y opacos encima, con algo más de pintura.",
+     "done": "Las luces ya brillan. Deja reposar antes del remate.",
+     "how": [
+      {
+       "title": "Aclara la mezcla",
+       "text": "Suma blanco al color de la zona y, si queda frío, una pizca de amarillo."
+      },
+      {
+       "title": "Carga el pincel",
+       "text": "Usa pintura abundante y más grasa que en las capas de abajo."
+      },
+      {
+       "title": "Posa y suelta",
+       "text": "Deja cada toque de una sola pasada, sin arrastrar el color inferior."
+      },
+      {
+       "title": "Reserva lo máximo",
+       "text": "Guarda el blanco casi puro para dos o tres brillos pequeños."
+      }
+     ],
+     "why": "En óleo se pinta de magro a graso: cada capa lleva algo más de aceite que la anterior y así no se agrieta al secar.",
+     "tip": "Una luz espesa atrapa la luz real del cuarto y destaca más. Úsala solo donde quieras que se mire.",
+     "mistake": "Si todo está aclarado, nada brilla. Vuelve a pintar el tono medio y deja la luz en pocos puntos."
+    },
+    "detalles": {
+     "name": "Detalles",
+     "title": "Remata líneas y texturas",
+     "text": "Añade contornos, líneas finas, texturas y los colores pequeños.",
+     "done": "Obra terminada. Déjala secar plana y lejos del polvo.",
+     "how": [
+      {
+       "title": "Pincel fino",
+       "text": "Cambia a un redondo pequeño de punta larga para las líneas."
+      },
+      {
+       "title": "Pintura fluida",
+       "text": "Ablanda el color con un poco de médium para que la línea no se corte."
+      },
+      {
+       "title": "Apoya la mano",
+       "text": "Descansa el meñique en una zona seca o usa una varilla como apoyo."
+      },
+      {
+       "title": "Revisa la foto",
+       "text": "Compara por partes y añade solo lo que se ve desde lejos."
+      }
+     ],
+     "why": "Las líneas y los pequeños acentos definen las formas y dan el parecido. Van al final porque necesitan una base ya firme.",
+     "tip": "Deja la capa anterior seca al tacto. Si te equivocas, retiras el trazo con un trapo sin dañar lo de abajo.",
+     "mistake": "Contornear todo con el mismo grosor aplana la imagen. Alterna líneas marcadas, finas y perdidas."
+    }
+   }
+  },
+  {
+   "id": "acrilico",
+   "name": "Acrílico",
+   "text": "Para empezar: seca rápido, tapa bien y se limpia con agua.",
+   "surfaces": [
+    "lienzo",
+    "grueso"
+   ],
+   "need": [
+    "Acrílicos",
+    "Pinceles sintéticos",
+    "Lienzo o papel grueso",
+    "Vaso con agua",
+    "Paleta",
+    "Paño"
+   ],
+   "phases": {
+    "base": {
+     "name": "Base",
+     "title": "Prepara el fondo contrario",
+     "text": "Pinta cada zona con el opuesto apagado de su color final.",
+     "done": "Base seca en minutos. Ya puedes seguir.",
+     "how": [
+      {
+       "title": "Busca el opuesto",
+       "text": "Mira el color de cada zona y elige el que está enfrente en el círculo cromático."
+      },
+      {
+       "title": "Baja su fuerza",
+       "text": "Mézclalo con una pizca del color final para que no grite."
+      },
+      {
+       "title": "Aguado justo",
+       "text": "Añade algo de agua, sin llegar a que gotee, y cubre todo el blanco."
+      },
+      {
+       "title": "Seca bien",
+       "text": "Espera a que pierda el brillo y no se note frío al tocar."
+      }
+     ],
+     "why": "Un fondo de color contrario evita el blanco y da chispa a lo que pongas después, allí donde quede a la vista.",
+     "tip": "Puedes acelerar el secado con un secador a poca potencia y a cierta distancia.",
+     "mistake": "Demasiada agua deja una capa frágil que se levanta. Si ha quedado así, sécala y da otra con más pintura."
+    },
+    "color": {
+     "name": "Color",
+     "title": "Cubre cada forma con su tono",
+     "text": "Rellena cada zona con su color, en plano y bien cubierto.",
+     "done": "Zonas cubiertas. Comprueba el tono ya en seco.",
+     "how": [
+      {
+       "title": "Prueba antes",
+       "text": "Pinta una muestra aparte y déjala secar para ver cómo queda de verdad."
+      },
+      {
+       "title": "Dos manos",
+       "text": "Si transparenta, espera a que seque y aplica otra capa fina."
+      },
+      {
+       "title": "Pincel plano",
+       "text": "Recorre primero el borde de la forma y después rellena el interior."
+      },
+      {
+       "title": "Cuida la mezcla",
+       "text": "Saca poca pintura cada vez y tapa los tubos: en la paleta se endurece."
+      }
+     ],
+     "why": "El acrílico se oscurece al secar. Ajustar ahora cada color evita arrastrar el error a sombras y luces.",
+     "tip": "Deja el pincel en agua mientras no lo uses. Si el acrílico seca en los pelos, se estropea.",
+     "mistake": "Volver sobre una pintura medio seca arranca trozos. Déjala secar del todo y pinta encima."
+    },
+    "sombras": {
+     "name": "Sombras",
+     "title": "Apaga con el color opuesto",
+     "text": "Mezcla cada color con algo de su contrario y pinta lo oscuro.",
+     "done": "Sombras puestas y secas. Ahora las formas pesan.",
+     "how": [
+      {
+       "title": "Oscurece a poco",
+       "text": "Añade el opuesto de gota en gota y remueve antes de decidir."
+      },
+      {
+       "title": "Cuenta el secado",
+       "text": "Mezcla un punto más claro de lo que quieres, porque bajará al secar."
+      },
+      {
+       "title": "Borde definido",
+       "text": "Para sombras duras, pinta sobre la capa seca y no toques más."
+      },
+      {
+       "title": "Borde suave",
+       "text": "Para un paso gradual, difumina enseguida con un pincel apenas húmedo."
+      }
+     ],
+     "why": "Las zonas oscuras separan los planos y dan relieve. Hechas con el complementario quedan ricas y sin aspecto de hollín.",
+     "tip": "Guarda un poco de cada mezcla en un recipiente cerrado para los retoques.",
+     "mistake": "Las sombras pasadas de oscuro tapan la forma. Cubre los bordes con el color de la zona ya seco."
+    },
+    "luces": {
+     "name": "Luces",
+     "title": "Sube la luz con capas opacas",
+     "text": "Pon tonos claros y cubrientes sobre las zonas iluminadas.",
+     "done": "Brillos colocados. Falta definir lo pequeño.",
+     "how": [
+      {
+       "title": "Tono claro",
+       "text": "Mezcla el color de la zona con blanco hasta igualar la luz de la foto."
+      },
+      {
+       "title": "Capa densa",
+       "text": "Aplícalo casi sin agua para que tape lo oscuro."
+      },
+      {
+       "title": "Pincel seco",
+       "text": "Frota con muy poca pintura para crear luces suaves con textura."
+      },
+      {
+       "title": "Punto final",
+       "text": "Remata los brillos más fuertes con toques pequeños de blanco."
+      }
+     ],
+     "why": "Al ser opaco, el acrílico permite poner claro sobre oscuro. Una vez seca, la capa no se mezcla con la siguiente.",
+     "tip": "Si un blanco queda fino al secar, repite el toque. Dos capas cortas cubren mejor que un pegote.",
+     "mistake": "El blanco solo deja luces de tiza. Tíñelo con el color de la zona o con un punto de amarillo."
+    },
+    "detalles": {
+     "name": "Detalles",
+     "title": "Traza lo fino al final",
+     "text": "Dibuja perfiles, rayas, texturas y manchas menudas de color.",
+     "done": "Cuadro acabado. Lava bien los pinceles.",
+     "how": [
+      {
+       "title": "Agua justa",
+       "text": "Aclara la pintura hasta que tenga textura de tinta y fluya sola."
+      },
+      {
+       "title": "Punta fina",
+       "text": "Gira el pincel al cargarlo para que la punta quede afilada."
+      },
+      {
+       "title": "Crea textura",
+       "text": "Da golpecitos con un pincel abierto o una esponja donde la superficie lo pida."
+      },
+      {
+       "title": "Corrige encima",
+       "text": "Si un trazo falla, déjalo secar y tápalo con el color de fondo."
+      }
+     ],
+     "why": "Los acabados pequeños hacen que las formas se reconozcan y que tu pintura se acerque a la imagen original.",
+     "tip": "Gira el soporte para que cada línea salga en la dirección que tu mano controla mejor.",
+     "mistake": "Meter detalle por todas partes cansa la vista. Concéntralo en el centro de interés."
+    }
+   }
+  },
+  {
+   "id": "acuarela",
+   "name": "Acuarela",
+   "text": "Para lograr transparencias y fondos suaves con pocos materiales.",
+   "surfaces": [
+    "grueso",
+    "hoja"
+   ],
+   "need": [
+    "Acuarelas",
+    "Pinceles redondos",
+    "Papel de 300 g",
+    "Dos vasos de agua",
+    "Papel absorbente",
+    "Gouache blanco"
+   ],
+   "phases": {
+    "base": {
+     "name": "Aguada",
+     "title": "Extiende una primera aguada clara",
+     "text": "Moja cada zona con una versión muy clara de su propio color.",
+     "done": "Primera aguada lista. Espera a que el papel esté seco.",
+     "how": [
+      {
+       "title": "Mucha agua",
+       "text": "Prepara cada color muy diluido, casi como agua teñida."
+      },
+      {
+       "title": "Guarda blancos",
+       "text": "Rodea y deja sin pintar los puntos que deban brillar al máximo."
+      },
+      {
+       "title": "De arriba abajo",
+       "text": "Inclina un poco el papel y arrastra la gota de agua con el pincel."
+      },
+      {
+       "title": "No insistas",
+       "text": "Cuando una zona empiece a secar, déjala tranquila."
+      }
+     ],
+     "why": "La acuarela va de claro a oscuro porque es transparente. Esta capa suave marca el tono y deja que el papel dé la luz.",
+     "tip": "Sujeta el papel con cinta por los cuatro lados para que se ondule menos.",
+     "mistake": "Empezar intenso no tiene vuelta atrás. Si te pasas, absorbe enseguida con papel y aclara con agua."
+    },
+    "color": {
+     "name": "Color",
+     "title": "Superpón el tono de cada zona",
+     "text": "Aplica el color propio de cada zona, plano y transparente.",
+     "done": "Color asentado. No lo toques mientras seque.",
+     "how": [
+      {
+       "title": "Comprueba seco",
+       "text": "Toca el borde con el dorso del dedo: no debe notarse fresco."
+      },
+      {
+       "title": "Carga generosa",
+       "text": "Mezcla de sobra y pinta cada forma de una vez."
+      },
+      {
+       "title": "Separa vecinos",
+       "text": "No pintes dos zonas contiguas seguidas, o los colores se correrán."
+      },
+      {
+       "title": "Escurre el borde",
+       "text": "Recoge el charco del final con el pincel casi seco."
+      }
+     ],
+     "why": "Cada veladura se suma a la anterior. Pintar sobre seco mantiene las formas limpias y los colores luminosos.",
+     "tip": "La acuarela pierde fuerza al secar. Prueba el tono en un recorte del mismo papel.",
+     "mistake": "Las marcas en forma de coliflor salen al añadir agua en una zona a medio secar. Déjala secar y suavízala."
+    },
+    "sombras": {
+     "name": "Sombras",
+     "title": "Vela las partes oscuras",
+     "text": "Añade a cada color algo de su contrario y pinta las sombras.",
+     "done": "Sombras transparentes y limpias. Deja secar.",
+     "how": [
+      {
+       "title": "Menos agua",
+       "text": "Haz la mezcla más concentrada que la del color, sin que llegue a ser pasta."
+      },
+      {
+       "title": "Una pasada",
+       "text": "Coloca la sombra de un gesto para no remover lo de abajo."
+      },
+      {
+       "title": "Funde un lado",
+       "text": "Con el pincel limpio y húmedo, deshaz el borde que deba ser suave."
+      },
+      {
+       "title": "Segunda veladura",
+       "text": "En lo más profundo, espera y repite con otra capa."
+      }
+     ],
+     "why": "Varias capas finas dan una oscuridad con profundidad. Una sola muy cargada suele quedar opaca y sin aire.",
+     "tip": "Trabaja todas las sombras en la misma tanda para que la luz resulte coherente.",
+     "mistake": "Repasar mientras está húmedo hace barro. Haz una pasada, para y corrige cuando seque."
+    },
+    "luces": {
+     "name": "Luces",
+     "title": "Recupera la luz perdida",
+     "text": "Levanta pintura con pincel limpio y da toques de gouache blanco.",
+     "done": "La luz ha vuelto. Seca antes de dibujar encima.",
+     "how": [
+      {
+       "title": "Moja la zona",
+       "text": "Humedece con un pincel limpio solo el punto que quieres aclarar."
+      },
+      {
+       "title": "Frota suave",
+       "text": "Mueve el pincel un momento para soltar el pigmento."
+      },
+      {
+       "title": "Seca y levanta",
+       "text": "Presiona con papel absorbente sin arrastrar."
+      },
+      {
+       "title": "Toque blanco",
+       "text": "Pon gouache blanco casi sin agua en los brillos pequeños."
+      }
+     ],
+     "why": "Aquí la luz nace del papel. Retirar pigmento lo vuelve a descubrir, y el gouache cubre donde ya no se puede levantar.",
+     "tip": "Algunos pigmentos tiñen el papel y apenas salen. No frotes más: usa el blanco.",
+     "mistake": "Frotar con fuerza levanta la fibra. Deja secar, asienta el papel con el dorso de una cuchara y no insistas."
+    },
+    "detalles": {
+     "name": "Detalles",
+     "title": "Perfila con el pincel seco",
+     "text": "Marca líneas, tramas y pequeñas notas de color.",
+     "done": "Acuarela terminada. Quita la cinta despacio.",
+     "how": [
+      {
+       "title": "Todo seco",
+       "text": "Espera a que no quede humedad, o la línea se abrirá en manchas."
+      },
+      {
+       "title": "Color espeso",
+       "text": "Usa poca agua para lograr trazos firmes y oscuros."
+      },
+      {
+       "title": "Punta vertical",
+       "text": "Sostén el pincel casi de pie y roza apenas el papel."
+      },
+      {
+       "title": "Grano visible",
+       "text": "Arrastra un pincel casi seco para sugerir superficies ásperas."
+      }
+     ],
+     "why": "El contraste entre manchas suaves y algunos trazos nítidos da claridad a la imagen sin perder frescura.",
+     "tip": "Haz una línea de prueba en el recorte antes de tocar la pintura.",
+     "mistake": "Repasar cada borde convierte la acuarela en un dibujo rígido. Deja algunos sin línea."
+    }
+   }
+  },
+  {
+   "id": "lapices",
+   "name": "Lápices de color",
+   "text": "Para controlar cada trazo, sin agua ni esperas.",
+   "surfaces": [
+    "hoja",
+    "grueso"
+   ],
+   "need": [
+    "Lápices de color",
+    "Sacapuntas",
+    "Goma maleable",
+    "Lápiz blanco",
+    "Papel",
+    "Hoja para apoyar la mano"
+   ],
+   "phases": {
+    "base": {
+     "name": "Suave",
+     "title": "Sombrea flojo cada zona",
+     "text": "Da una capa muy ligera con el propio color de cada zona.",
+     "done": "Capa suave completa. El papel aún respira.",
+     "how": [
+      {
+       "title": "Afila la punta",
+       "text": "Una punta fina entra mejor en el grano y deja un tono parejo."
+      },
+      {
+       "title": "Agarra atrás",
+       "text": "Sujeta el lápiz lejos de la punta para apretar menos."
+      },
+      {
+       "title": "Círculos pequeños",
+       "text": "Mueve en óvalos cortos y solapados para que no queden rayas."
+      },
+      {
+       "title": "Respeta brillos",
+       "text": "Deja en blanco los puntos de luz más fuertes."
+      }
+     ],
+     "why": "Una primera capa flojita reparte el color sin aplastar el grano. Así caben encima muchas más capas.",
+     "tip": "Pon una hoja limpia bajo la mano para no arrastrar el pigmento.",
+     "mistake": "Apretar desde el principio deja el papel liso y brillante. Levanta con goma maleable y empieza más ligero."
+    },
+    "color": {
+     "name": "Color",
+     "title": "Intensifica el tono real",
+     "text": "Suma capas con el color de cada zona hasta verlo uniforme.",
+     "done": "Tonos uniformes. Ya se reconocen las formas.",
+     "how": [
+      {
+       "title": "Varias capas",
+       "text": "Pasa tres o cuatro veces con presión suave antes que una fuerte."
+      },
+      {
+       "title": "Cambia el ángulo",
+       "text": "Gira la dirección del trazo en cada capa para cerrar huecos."
+      },
+      {
+       "title": "Mezcla en papel",
+       "text": "Superpón dos lápices cercanos para lograr el tono que no tienes."
+      },
+      {
+       "title": "Gira el lápiz",
+       "text": "Rótalo de vez en cuando para conservar la punta."
+      }
+     ],
+     "why": "El lápiz mezcla por superposición. Las capas finas dan un color más rico y dejan margen para ajustar.",
+     "tip": "Ten a mano un recorte del mismo papel para probar mezclas.",
+     "mistake": "Las manchas irregulares salen por cambiar de presión. Rellena los claros con toques ligeros y punta afilada."
+    },
+    "sombras": {
+     "name": "Sombras",
+     "title": "Cruza el tono opuesto",
+     "text": "Superpón el complementario con suavidad donde haya sombra.",
+     "done": "Sombras hondas sin usar el lápiz negro.",
+     "how": [
+      {
+       "title": "Capa del opuesto",
+       "text": "Pasa el color contrario muy flojo sobre la zona oscura."
+      },
+      {
+       "title": "Vuelve al propio",
+       "text": "Encima, repite el color de la zona para unir los dos."
+      },
+      {
+       "title": "Aprieta por grados",
+       "text": "Aumenta la presión solo en lo más profundo."
+      },
+      {
+       "title": "Haz un degradado",
+       "text": "Suelta peso poco a poco al acercarte a la parte iluminada."
+      }
+     ],
+     "why": "El color opuesto resta viveza y oscurece a la vez. El resultado es una sombra con matices, no una mancha plana.",
+     "tip": "Si no tienes el opuesto exacto, usa el más cercano y añade menos cantidad.",
+     "mistake": "Si la sombra toma el color del contrario, has puesto demasiado. Cúbrela con más capas del tono de la zona."
+    },
+    "luces": {
+     "name": "Luces",
+     "title": "Bruñe y limpia los brillos",
+     "text": "Frota con lápiz claro o blanco y recupera papel con la goma.",
+     "done": "Superficie brillante donde toca. Queda el remate.",
+     "how": [
+      {
+       "title": "Bruñe en círculos",
+       "text": "Aprieta con un lápiz claro en círculos para fundir las capas."
+      },
+      {
+       "title": "Goma en pico",
+       "text": "Moldea la goma maleable en pico y da toques para levantar color."
+      },
+      {
+       "title": "Aclara por capas",
+       "text": "Repite el toque limpiando la goma cada vez."
+      },
+      {
+       "title": "Último blanco",
+       "text": "Marca los reflejos pequeños con el lápiz blanco bien apretado."
+      }
+     ],
+     "why": "Bruñir aplasta el grano y funde los colores en un acabado liso. La goma devuelve la claridad del papel.",
+     "tip": "Bruñe solo cuando estés conforme con el color: después cuesta añadir capas.",
+     "mistake": "El blanco sobre tonos muy oscuros se ve grisáceo. Levanta primero con goma y aplica después."
+    },
+    "detalles": {
+     "name": "Detalles",
+     "title": "Afina bordes con la punta",
+     "text": "Traza contornos, hebras, texturas y colores diminutos.",
+     "done": "Dibujo completo. Guárdalo entre hojas limpias.",
+     "how": [
+      {
+       "title": "Punta nueva",
+       "text": "Afila justo antes de empezar cada grupo de líneas."
+      },
+      {
+       "title": "Trazo corto",
+       "text": "Haz líneas largas a base de tramos cortos y bien unidos."
+      },
+      {
+       "title": "Imita la textura",
+       "text": "Usa puntos, rayas o cruces según lo que muestre la foto."
+      },
+      {
+       "title": "Aprieta al inicio",
+       "text": "Levanta la mano al final para que la línea termine fina."
+      }
+     ],
+     "why": "La punta fina permite copiar lo más pequeño. Esos remates aportan nitidez y parecido.",
+     "tip": "Para líneas claras sobre color, hunde antes el surco con la punta de un punzón romo.",
+     "mistake": "Delinear en negro puro endurece el dibujo. Usa una versión oscura del color de cada zona."
+    }
+   }
+  },
+  {
+   "id": "rotuladores",
+   "name": "Rotuladores",
+   "text": "Para ilustración y anime, con color intenso y bordes nítidos.",
+   "surfaces": [
+    "hoja",
+    "grueso"
+   ],
+   "need": [
+    "Rotuladores al alcohol",
+    "Papel que no traspase",
+    "Hoja protectora",
+    "Rotulador fino",
+    "Gel blanco"
+   ],
+   "phases": {
+    "base": {
+     "name": "Claro",
+     "title": "Rellena con los tonos claros",
+     "text": "Cubre cada zona con un tono claro de su mismo color.",
+     "done": "Tonos claros puestos. El papel ya no distrae.",
+     "how": [
+      {
+       "title": "Protege la mesa",
+       "text": "Coloca una hoja debajo por si la tinta cala."
+      },
+      {
+       "title": "Prueba el tono",
+       "text": "El capuchón engaña: haz una marca en el mismo papel."
+      },
+      {
+       "title": "Pasadas juntas",
+       "text": "Traza en paralelo y enlaza cada línea mientras sigue húmeda."
+      },
+      {
+       "title": "Para antes",
+       "text": "Frena un poco antes del borde, porque la tinta se expande."
+      }
+     ],
+     "why": "Con rotulador se trabaja de claro a oscuro: un tono oscuro ya puesto no se puede aclarar tapándolo.",
+     "tip": "La tinta al alcohol desprende vapores. Pinta con ventilación y tapa cada rotulador al soltarlo.",
+     "mistake": "Dejar huecos y esperar para taparlos deja cercos. Rellena cada zona seguida, con el borde aún húmedo."
+    },
+    "color": {
+     "name": "Color",
+     "title": "Iguala el color de las zonas",
+     "text": "Pon el tono propio de cada zona, plano y sin salirte.",
+     "done": "Colores firmes. Deja reposar un momento.",
+     "how": [
+      {
+       "title": "Borde primero",
+       "text": "Perfila por dentro con la punta fina y rellena después."
+      },
+      {
+       "title": "Ritmo constante",
+       "text": "Mueve la mano sin pararte para que no se formen lunares."
+      },
+      {
+       "title": "Dos capas máximo",
+       "text": "Repasa una vez si hace falta y deja ahí la saturación."
+      },
+      {
+       "title": "Seca entre zonas",
+       "text": "Espera antes de tocar un color vecino para que no sangre."
+      }
+     ],
+     "why": "Un relleno parejo y limpio es la base del estilo. La tinta es transparente y cada pasada oscurece el tono.",
+     "tip": "Deja las zonas de brillo sin pintar. El blanco del papel es el más luminoso que tienes.",
+     "mistake": "Insistir satura el papel y la tinta traspasa o se corre. Cambia de sitio y vuelve cuando haya secado."
+    },
+    "sombras": {
+     "name": "Sombras",
+     "title": "Superpón la sombra opuesta",
+     "text": "Oscurece con un poco del complementario donde falte luz.",
+     "done": "Las figuras ya tienen relieve.",
+     "how": [
+      {
+       "title": "Elige opuesto claro",
+       "text": "Toma una versión pálida del color contrario para no pasarte."
+      },
+      {
+       "title": "Encima del color",
+       "text": "Aplica una pasada solo en la zona de sombra."
+      },
+      {
+       "title": "Une bordes",
+       "text": "Si quieres transición, repasa el límite con el tono de la zona."
+      },
+      {
+       "title": "Refuerza el hueco",
+       "text": "En el hueco más oscuro, añade un tono más intenso del propio color."
+      }
+     ],
+     "why": "La tinta transparente mezcla sobre el papel. El opuesto apaga y oscurece sin ensuciar tanto como el negro.",
+     "tip": "Haz siempre una prueba de la mezcla: algunos pares dan un marrón inesperado.",
+     "mistake": "Una sombra demasiado fuerte no se borra. Suavízala con un rotulador incoloro o compensa oscureciendo alrededor."
+    },
+    "luces": {
+     "name": "Luces",
+     "title": "Enciende brillos con gel blanco",
+     "text": "Añade destellos con rotulador claro o bolígrafo de gel blanco.",
+     "done": "Brillos en su sitio. Espera a que el gel seque.",
+     "how": [
+      {
+       "title": "Todo seco",
+       "text": "Comprueba que la tinta no mancha antes de poner blanco."
+      },
+      {
+       "title": "Claro encima",
+       "text": "Para luces suaves, aplica un tono pálido que arrastre el de abajo."
+      },
+      {
+       "title": "Toques de gel",
+       "text": "Marca puntos y rayas cortas donde la foto refleje luz."
+      },
+      {
+       "title": "Sin frotar",
+       "text": "Deja el gel tal como cae y no pases la mano por encima."
+      }
+     ],
+     "why": "La tinta no cubre en claro. El gel es opaco y permite recuperar destellos que no reservaste.",
+     "tip": "Si el bolígrafo falla, ruédalo sobre un recorte hasta que vuelva a fluir.",
+     "mistake": "Llenar todo de puntos blancos parece nieve. Ponlos solo donde la luz pega de verdad."
+    },
+    "detalles": {
+     "name": "Detalles",
+     "title": "Entinta líneas y texturas",
+     "text": "Repasa contornos y añade tramas y pequeñas manchas de color.",
+     "done": "Ilustración lista. Que repose antes de guardarla.",
+     "how": [
+      {
+       "title": "Tinta compatible",
+       "text": "Usa un fino resistente al alcohol y pruébalo antes para que no se corra."
+      },
+      {
+       "title": "Grosor variable",
+       "text": "Engrosa el contorno exterior y deja finas las líneas de dentro."
+      },
+      {
+       "title": "Trazo decidido",
+       "text": "Mueve desde el brazo y completa cada curva sin titubear."
+      },
+      {
+       "title": "Colores pequeños",
+       "text": "Rellena los huecos diminutos con la punta fina."
+      }
+     ],
+     "why": "La línea final ordena las manchas y devuelve la nitidez. Es lo que hace que el conjunto se lea de un vistazo.",
+     "tip": "Trabaja de un lado al contrario de tu mano hábil para no pisar tinta fresca.",
+     "mistake": "Una línea torcida llama la atención. Engrósala de forma progresiva hasta que parezca intencionada."
+    }
+   }
+  }
+ ]
+}

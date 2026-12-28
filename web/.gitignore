@@ -1,0 +1,9 @@
+node_modules/
+.wrangler/
+.cuenta-cloudflare
+*.log
+
+.dev.vars*
+!.dev.vars.example
+.env*
+!.env.example

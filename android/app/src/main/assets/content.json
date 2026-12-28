@@ -1,0 +1,208 @@
+{
+  "wheel": [
+    {"id":"amarillo","name":"Amarillo","hex":"#f7d417","kind":"primario","temp":"cálido","made":"Es primario: no se consigue mezclando otros."},
+    {"id":"amarillo-naranja","name":"Amarillo naranja","hex":"#f5a81c","kind":"terciario","temp":"cálido","made":"Amarillo con un poco de rojo, o amarillo con naranja."},
+    {"id":"naranja","name":"Naranja","hex":"#ee7623","kind":"secundario","temp":"cálido","made":"Amarillo y rojo."},
+    {"id":"rojo-naranja","name":"Rojo naranja","hex":"#e4512b","kind":"terciario","temp":"cálido","made":"Rojo con un poco de amarillo, o rojo con naranja."},
+    {"id":"rojo","name":"Rojo","hex":"#d22630","kind":"primario","temp":"cálido","made":"Es primario: no se consigue mezclando otros."},
+    {"id":"rojo-violeta","name":"Rojo violeta","hex":"#9b2d6f","kind":"terciario","temp":"intermedio","made":"Rojo con un poco de azul, o rojo con violeta."},
+    {"id":"violeta","name":"Violeta","hex":"#5e3a8c","kind":"secundario","temp":"frío","made":"Rojo y azul. Sale más limpio con un rojo frío, como el carmín."},
+    {"id":"azul-violeta","name":"Azul violeta","hex":"#3f4a9e","kind":"terciario","temp":"frío","made":"Azul con un poco de rojo, o azul con violeta."},
+    {"id":"azul","name":"Azul","hex":"#1f5fb0","kind":"primario","temp":"frío","made":"Es primario: no se consigue mezclando otros."},
+    {"id":"azul-verde","name":"Azul verde","hex":"#138a94","kind":"terciario","temp":"frío","made":"Azul con un poco de amarillo, o azul con verde."},
+    {"id":"verde","name":"Verde","hex":"#2e9b4f","kind":"secundario","temp":"frío","made":"Azul y amarillo."},
+    {"id":"amarillo-verde","name":"Amarillo verde","hex":"#9bbf2f","kind":"terciario","temp":"intermedio","made":"Amarillo con un poco de azul, o amarillo con verde."}
+  ],
+  "white": "#fbfaf5",
+  "black": "#1c1b1d",
+  "harmonies": [
+    {"id":"complementarios","name":"Complementarios","angle":"180°","offsets":[0,6],"level":"Principiante","short":"Dos colores opuestos en el círculo.","see":"Uno al lado del otro se hacen vibrar: cada uno parece más intenso.","mixed":"Se apagan: salen marrones y grises con vida, ideales para sombras.","use":"Deja que uno mande y usa el otro en poca cantidad, donde quieras que se vaya la mirada."},
+    {"id":"analogos","name":"Análogos","angle":"30° entre vecinos","offsets":[-1,0,1],"level":"Principiante","short":"Tres colores vecinos.","see":"Transmiten calma y unidad, como un atardecer o un bosque.","mixed":"Siguen limpios, porque ya comparten pigmento.","use":"Varía mucho la claridad, para que no quede plano, y añade un toque pequeño del complementario."},
+    {"id":"triada","name":"Tríada","angle":"120° entre sí","offsets":[0,4,8],"level":"Intermedio","short":"Tres colores a la misma distancia.","see":"Es viva y equilibrada. Amarillo, rojo y azul es la más conocida.","mixed":"Los tres juntos dan un marrón. Con menos cantidad de uno, sale un color terroso que tira a los otros dos.","use":"Elige un color principal y rebaja los otros dos con blanco o con su complementario."},
+    {"id":"divididos","name":"Complementarios divididos","angle":"150° a cada lado","offsets":[0,5,7],"level":"Intermedio","short":"Un color y los dos vecinos de su opuesto.","see":"Tiene contraste, pero es más suave que un par de complementarios.","mixed":"Dan neutros variados, unos más cálidos y otros más fríos.","use":"Va muy bien si los complementarios te resultan demasiado fuertes."},
+    {"id":"tetrada","name":"Tétrada","angle":"90° entre sí","offsets":[0,3,6,9],"level":"Avanzado","short":"Dos pares de complementarios en cuadrado.","see":"Es la más rica y también la más difícil de equilibrar.","mixed":"Los cuatro juntos dan un neutro oscuro. Mezcla solo de dos en dos.","use":"Un color domina, dos acompañan apagados y el cuarto es un acento."},
+    {"id":"monocromatico","name":"Monocromático","angle":"Un solo tono","offsets":[0],"level":"Principiante","short":"Un solo color, más claro o más oscuro.","see":"Es sencillo y elegante. Todo depende de las luces y las sombras.","mixed":"Con blanco se aclara y se enfría un poco. Con negro se oscurece y se apaga.","use":"Es el mejor ejercicio para aprender a ver valores antes de usar más colores."}
+  ],
+  "paints": [
+    {"id":"blanco","name":"Blanco de titanio","hex":"#fbfaf5","strength":1,"basic":true,"note":"Aclara y vuelve los colores más fríos y opacos."},
+    {"id":"amarillo-p","name":"Amarillo de cadmio","hex":"#f9d51c","strength":1,"basic":true,"note":"Luminoso, pero débil: hace falta bastante para que se note."},
+    {"id":"rojo-p","name":"Rojo de cadmio","hex":"#d9291c","strength":1,"basic":true,"note":"Rojo cálido. Da naranjas limpios y violetas apagados."},
+    {"id":"azul-p","name":"Azul ultramar","hex":"#24369a","strength":1,"basic":true,"note":"Azul cálido y transparente. Con siena da oscuros preciosos."},
+    {"id":"ocre","name":"Ocre amarillo","hex":"#c98a2b","strength":1,"basic":false,"note":"Un amarillo terroso y suave, muy útil en piel y paisaje."},
+    {"id":"carmin","name":"Carmín","hex":"#8f1838","strength":1,"basic":false,"note":"Rojo frío. Da violetas limpios."},
+    {"id":"azul-cian","name":"Azul ftalo","hex":"#0b6fa8","strength":1.3,"basic":false,"note":"Azul frío y muy fuerte: añade solo una pizca. Da verdes limpios."},
+    {"id":"siena","name":"Siena tostada","hex":"#7a3a1e","strength":1,"basic":false,"note":"Naranja oscuro y terroso. Apaga los azules."}
+  ],
+  "mixPresets": [
+    {"name":"Complementarios","text":"Naranja y azul: opuestos que se apagan.","items":[["naranja",1],["azul",1]]},
+    {"name":"Análogos","text":"Azul, azul verde y verde: vecinos que siguen limpios.","items":[["azul",1],["azul-verde",1],["verde",1]]},
+    {"name":"Tríada","text":"Los tres primarios: aparece un marrón.","items":[["amarillo",1],["rojo",1],["azul",1]]},
+    {"name":"Aclarar","text":"Un color con blanco pierde intensidad.","items":[["rojo",1],["blanco",3]]},
+    {"name":"Oscurecer sin negro","text":"Un poco del complementario oscurece y conserva la vida del color.","items":[["verde",3],["rojo",1]]},
+    {"name":"Oscurecer con negro","text":"Compáralo con el anterior: queda más apagado.","items":[["verde",3],["negro",1]]}
+  ],
+  "layerIntro": {
+    "wet":"La pintura de abajo sigue fresca: los colores se mezclan en el lienzo y se ensucian entre sí.",
+    "dry":"La pintura de abajo ya está seca: el color nuevo la cubre poco a poco y lo de abajo se transparenta."
+  },
+  "lessons": [
+    {"id":"primarios","level":"Principiante","minutes":2,"title":"De tres colores salen casi todos","summary":"Primarios, secundarios y terciarios.",
+      "blocks":[
+        {"text":"El amarillo, el rojo y el azul son los **primarios** del pintor: no se consiguen mezclando otros."},
+        {"demo":"swatches","colors":["amarillo","rojo","azul"]},
+        {"text":"Si mezclas dos primarios sale un **secundario**. Mueve el control y mira cómo el amarillo y el azul se convierten en verde."},
+        {"demo":"mix","a":"amarillo","b":"azul"},
+        {"text":"Si mezclas un primario con su secundario vecino sale un **terciario**, como el azul verde. Con eso se completan los 12 colores del círculo."},
+        {"tip":"En pantallas los primarios son rojo, verde y azul, porque mezclan luz. En imprenta son cian, magenta y amarillo. Aquí usamos los de la pintura tradicional, que son los que se enseñan con pinceles."}],
+      "quiz":{"q":"¿Qué sale al mezclar amarillo y rojo?","options":["Violeta","Naranja","Verde"],"answer":1,"why":"Son dos primarios vecinos, y entre ellos está el naranja."}},
+    {"id":"tres-cualidades","level":"Principiante","minutes":3,"title":"Tono, valor e intensidad","summary":"Las tres preguntas para entender cualquier color.",
+      "blocks":[
+        {"text":"**Tono** (o matiz) es la familia del color y lo que le da nombre: rojo, verde, azul… Es su lugar en el círculo."},
+        {"text":"**Valor** (o luminosidad) es lo claro u oscuro que es. Se cambia con blanco o con un color oscuro."},
+        {"demo":"mix","a":"azul","b":"blanco"},
+        {"text":"**Intensidad** (o saturación) es lo vivo o apagado que está. Cuanto más gris, menos intenso. Se baja con un poco del complementario."},
+        {"demo":"mix","a":"azul","b":"naranja"},
+        {"text":"Con blanco obtienes un **tinte**; con gris o con su complementario, un color **apagado**; y con negro, una **sombra**. Son los anillos del círculo de CromaPaint."},
+        {"tip":"En pintura las tres cualidades van unidas: al añadir blanco, el color se aclara y también pierde intensidad."}],
+      "quiz":{"q":"Quieres un verde menos chillón, pero no más claro. ¿Qué añades?","options":["Blanco","Un poco de rojo","Amarillo"],"answer":1,"why":"El rojo es el complementario del verde y le baja la intensidad."}},
+    {"id":"modelos","level":"Principiante","minutes":3,"title":"Luz, tinta y pintura","summary":"Por qué hay tres listas de primarios.",
+      "blocks":[
+        {"text":"Una **pantalla** suma luz. Sus primarios son rojo, verde y azul (RGB), y los tres juntos dan blanco."},
+        {"demo":"venn","kind":"luz"},
+        {"text":"Una **impresora** usa tintas que absorben luz. Sus primarios son cian, magenta y amarillo (CMY), y los tres juntos dan casi negro. Por eso añade un cartucho negro (la K de CMYK)."},
+        {"demo":"venn","kind":"tinta"},
+        {"text":"En la **pintura tradicional** se enseña con amarillo, rojo y azul (RYB). También absorbe luz, y es el círculo que usamos aquí."},
+        {"tip":"Si tienes pinturas cian y magenta, pruébalas: dan verdes y violetas más limpios que el azul y el rojo tradicionales."}],
+      "quiz":{"q":"¿Qué dan rojo, verde y azul juntos en una pantalla?","options":["Marrón","Blanco","Negro"],"answer":1,"why":"La pantalla suma luz: cuanta más luz, más claro. Con pintura pasa lo contrario."}},
+    {"id":"temperatura","level":"Principiante","minutes":2,"title":"Colores cálidos y fríos","summary":"Cómo acercar y alejar las cosas.",
+      "blocks":[
+        {"text":"Los amarillos, naranjas y rojos se sienten **cálidos** y parecen acercarse. Los azules y verdes se sienten **fríos** y parecen alejarse."},
+        {"demo":"swatches","colors":["amarillo","naranja","rojo","violeta","azul","verde"]},
+        {"text":"La temperatura es relativa: el violeta parece frío junto al rojo y cálido junto al azul."},
+        {"text":"También cambian el ambiente: los cálidos suelen dar energía y cercanía, y los fríos, calma. Es una costumbre cultural, no una ley."},
+        {"tip":"Una regla muy útil: con luz cálida, como el sol de la tarde, las sombras suelen verse más frías. Con luz fría, como la de un día nublado, más cálidas."}],
+      "quiz":{"q":"¿Qué color ayuda a que unas montañas parezcan lejanas?","options":["Un azul apagado","Un naranja vivo","Un rojo oscuro"],"answer":0,"why":"Los colores fríos y apagados retroceden."}},
+    {"id":"complementarios","level":"Principiante","minutes":3,"title":"Complementarios: amigos y rivales","summary":"Juntos brillan, mezclados se apagan.",
+      "blocks":[
+        {"text":"Los complementarios están **uno frente a otro** en el círculo: rojo y verde, azul y naranja, amarillo y violeta."},
+        {"demo":"harmony","id":"complementarios","color":"azul"},
+        {"text":"**Uno al lado del otro** se refuerzan. Por eso un tomate destaca tanto sobre hojas verdes."},
+        {"text":"**Mezclados** se neutralizan. Empieza por el azul y añade naranja poco a poco."},
+        {"demo":"mix","a":"azul","b":"naranja"},
+        {"tip":"En teoría, dos complementarios mezclados dan negro. Con pintura real sale un marrón o un gris oscuro, según los tubos que uses."}],
+      "quiz":{"q":"¿Cuál es el complementario del amarillo?","options":["Azul","Verde","Violeta"],"answer":2,"why":"El violeta está justo enfrente. Está hecho de rojo y azul, los dos primarios que le faltan al amarillo."}},
+    {"id":"analogos-triadas","level":"Intermedio","minutes":3,"title":"Análogos y tríadas","summary":"Elegir una paleta que funcione.",
+      "blocks":[
+        {"text":"Los **análogos** son vecinos. Dan calma, porque se parecen."},
+        {"demo":"harmony","id":"analogos","color":"azul-verde"},
+        {"text":"Una **tríada** forma un triángulo. Da energía, porque los tres colores son muy distintos."},
+        {"demo":"harmony","id":"triada","color":"amarillo"},
+        {"tip":"Reparte en 60, 30 y 10: un color domina, otro acompaña y el tercero es un acento pequeño."}],
+      "quiz":{"q":"Quieres pintar un bosque tranquilo. ¿Qué armonía eliges?","options":["Tríada","Análogos","Tétrada"],"answer":1,"why":"Los colores vecinos transmiten calma y unidad."}},
+    {"id":"proporciones","level":"Intermedio","minutes":2,"title":"La cantidad lo cambia todo","summary":"Qué pasa si pones más de uno que de otro.",
+      "blocks":[
+        {"text":"Un color oscuro puede con uno claro. Una pizca de violeta cambia mucho un amarillo, pero hace falta bastante amarillo para cambiar un violeta."},
+        {"demo":"mix","a":"amarillo","b":"violeta"},
+        {"text":"Por eso conviene **empezar por el color claro** y añadir el oscuro poco a poco. Gastarás menos pintura."},
+        {"tip":"Si te pasas, no sigas corrigiendo sin fin: aparta un poco de la mezcla y empieza desde ella."}],
+      "quiz":{"q":"Vas a mezclar un verde claro. ¿Por dónde empiezas?","options":["Azul, y añado amarillo","Amarillo, y añado azul","Da igual"],"answer":1,"why":"El azul domina: si empiezas por él, necesitarás mucho amarillo."}},
+    {"id":"neutralizar","level":"Intermedio","minutes":3,"title":"Corregir un color que grita","summary":"Usa su opuesto para calmarlo.",
+      "blocks":[
+        {"text":"¿Un color ha quedado demasiado vivo? Busca su **opuesto en el círculo** y añade muy poco. Los maquilladores hacen lo mismo: tapan una ojera azulada con un corrector anaranjado."},
+        {"demo":"mix","a":"verde","b":"rojo"},
+        {"text":"Recuerda las parejas: el **naranja** calma el azul, el **rojo** calma el verde y el **violeta** calma el amarillo. También funciona al revés."},
+        {"demo":"mix","a":"amarillo","b":"violeta"},
+        {"text":"Si la pintura ya está seca, no hace falta repintar: pasa una **veladura** muy fina del complementario."},
+        {"tip":"Varias capas finas se controlan mejor que una gruesa. Para cuando el color deje de llamar la atención."}],
+      "quiz":{"q":"Un azul te ha quedado demasiado intenso. ¿Qué lo calma?","options":["Un poco de naranja","Un poco de violeta","Más azul"],"answer":0,"why":"El naranja está justo enfrente del azul. El violeta es su vecino y casi no lo apaga."}},
+    {"id":"capas","level":"Intermedio","minutes":3,"title":"Pintar una capa sobre otra","summary":"Fresco, seco y veladuras.",
+      "blocks":[
+        {"text":"**Fresco sobre fresco:** los colores se mezclan en el lienzo. Si son complementarios, se ensucian enseguida."},
+        {"demo":"layers","a":"rojo","b":"verde","mode":"wet"},
+        {"text":"**Sobre seco:** una capa fina y transparente se llama **veladura**. El color de abajo se transparenta y el resultado tiene profundidad."},
+        {"demo":"layers","a":"rojo","b":"verde","mode":"dry"},
+        {"text":"El **orden importa**: rojo sobre verde no se ve igual que verde sobre rojo."},
+        {"tip":"Muchos paisajes empiezan con un fondo rojizo. Las pequeñas zonas que quedan a la vista hacen que los verdes vibren."}],
+      "quiz":{"q":"Quieres poner verde sobre rojo sin que se ensucie. ¿Qué haces?","options":["Espero a que se seque","Aprieto más el pincel","Pinto enseguida"],"answer":0,"why":"Si el rojo está seco, no se mezcla con el verde."}},
+    {"id":"piel","level":"Avanzado","minutes":3,"title":"Los colores de la piel","summary":"Un naranja apagado con muchos matices.",
+      "blocks":[
+        {"text":"Casi todas las pieles, de la más clara a la más oscura, están entre el **amarillo, el naranja y el rojo**, pero apagadas. Cambian sobre todo el valor y la intensidad."},
+        {"demo":"mix","a":"siena","b":"blanco"},
+        {"text":"El **subtono** es el matiz que se nota por debajo. Uno cálido tira a amarillo o dorado, y uno frío, a rosado o azulado. Una piel clara puede ser cálida, y una oscura, fría."},
+        {"demo":"mix","a":"ocre","b":"carmin"},
+        {"text":"Para las sombras, añade un poco de **azul o verde** en lugar de negro: apaga el naranja y la piel sigue pareciendo viva."},
+        {"tip":"No existe un «color carne». Compara siempre con lo que hay al lado y, si puedes, míralo con luz natural."}],
+      "quiz":{"q":"¿Con qué oscureces una piel sin que parezca sucia?","options":["Con negro","Con un poco de azul","Con blanco"],"answer":1,"why":"La piel es un naranja apagado, y el azul es su opuesto."}},
+    {"id":"contraste","level":"Avanzado","minutes":3,"title":"Un color cambia según su vecino","summary":"El contraste simultáneo.",
+      "blocks":[
+        {"text":"Los dos cuadrados pequeños tienen **exactamente el mismo color**. El fondo hace que parezcan distintos."},
+        {"demo":"contrast","center":"#9a8f7d","left":"naranja","right":"azul"},
+        {"text":"El ojo empuja cada color hacia el **complementario de su fondo**. Sobre naranja se ve más azulado, y sobre azul más anaranjado."},
+        {"tip":"No juzgues un color en la paleta: ponlo en el lienzo, junto a sus vecinos, y decide allí."}],
+      "quiz":{"q":"Un gris neutro rodeado de rojo parecerá un poco…","options":["Verdoso","Rojizo","Amarillo"],"answer":0,"why":"Se inclina hacia el complementario del fondo, que es el verde."}}
+  ],
+  "glossary": [
+    {"term":"Matiz","also":"tono, hue","text":"La familia del color: lo que le da nombre."},
+    {"term":"Valor","also":"luminosidad, clave","text":"Lo claro u oscuro que es un color."},
+    {"term":"Saturación","also":"intensidad, croma","text":"Lo vivo o apagado que se ve."},
+    {"term":"Tinte","also":"","text":"Un color aclarado con blanco."},
+    {"term":"Sombra de un color","also":"","text":"Un color oscurecido con negro."},
+    {"term":"Neutro","also":"color quebrado","text":"Un color sin apenas intensidad: grises, marrones y tierras."},
+    {"term":"Veladura","also":"","text":"Una capa fina y transparente sobre pintura seca."},
+    {"term":"Subtono","also":"","text":"El matiz que se intuye por debajo del color principal, por ejemplo en la piel."},
+    {"term":"Acento","also":"","text":"Un toque pequeño de color vivo que atrae la mirada."}
+  ],
+  "studio": {
+    "mira": {"name":"Mira","title":"Elige con qué vas a pintar","text":"Cada material se trabaja de una manera. La guía cambia con él."},
+    "listo": {"name":"Listo","title":"¡Lo has pintado!","text":"Arrastra la línea para compararlo con tu imagen."}
+  },
+  "guide": {
+    "steps":[
+      {"id":"observa","title":"Observa antes de pintar","view":"original","why":"Entender los colores de la imagen te ahorra correcciones después.",
+        "how":["Busca el color que más ocupa. Aquí es **{dominante}**.","{armonia}","{temperatura}","Entrecierra los ojos hasta ver solo tres o cuatro manchas grandes."]},
+      {"id":"valores","title":"Encuentra luces y sombras","view":"values","why":"Si los valores funcionan, el cuadro se entiende aunque los colores no sean exactos.",
+        "how":["Dibuja solo el contorno de las manchas grandes, sin detalles.","Marca con lápiz suave dónde están las zonas más oscuras.","{contraste}"]},
+      {"id":"base","title":"Pinta la base con complementarios","view":"underpaint","why":"Cada zona lleva debajo el opuesto de su color final. Lo que quede a la vista hará vibrar la capa de encima.",
+        "how":["Pinta cada mancha con el color que ves arriba, muy diluido.","{base}","No busques precisión: importa que cubra el blanco del lienzo.","**Deja que se seque del todo.** Si está fresco, se mezclará con la siguiente capa y se ensuciará."]},
+      {"id":"masas","title":"Cubre las manchas grandes","view":"masses","why":"Trabajar de lo grande a lo pequeño mantiene el cuadro unido.",
+        "how":["Prepara las mezclas de la paleta de abajo. Empieza cada una por la pintura más clara.","Usa un pincel ancho y pinta primero las zonas oscuras y medias.","Deja que asome un poco de la base entre pinceladas."]},
+      {"id":"sombras","title":"Oscurece sin usar negro","view":"shadows","why":"El negro apaga el color. El complementario lo oscurece y lo mantiene vivo.",
+        "how":["Las zonas iluminadas aparecen apagadas: trabaja solo en las que ves a color.","{oscurecer}","Añade poco a poco, porque los colores oscuros dominan enseguida."]},
+      {"id":"acentos","title":"Coloca los acentos","view":"accents","why":"La mirada va a donde hay más color o más contraste.",
+        "how":["Reserva la pintura más pura para las zonas que ves a color.","{vivo}","{pareja}","Deja las luces más claras para el final."]},
+      {"id":"final","title":"Aléjate y ajusta","view":"original","why":"De cerca se ven las pinceladas. De lejos se ve el cuadro.",
+        "how":["Mira tu pintura a dos metros, o en un espejo.","¿Algo grita demasiado? Pasa una veladura fina de su complementario.","¿Se ve plano? Oscurece un poco las sombras antes de aclarar las luces.","Para cuando ya no sepas qué mejorar."]}
+    ],
+    "colorText":{
+      "base":"Para la zona principal usa **{complementario}**, el opuesto de {dominante}.",
+      "oscurecer":"Para {sombra}, añade a tu mezcla un poco de **{sombraComplementario}**.",
+      "vivo":"El acento más vivo es **{acento}**. Úsalo en poca cantidad.",
+      "pareja":"Para que destaque, pon al lado un toque de **{acentoComplementario}**, sin mezclarlos."
+    },
+    "neutralText":{
+      "base":"La zona principal es neutra y no tiene opuesto: usa un **naranja tierra** suave, que le dará calidez.",
+      "oscurecer":"La sombra es neutra: mézclala con **azul ultramar y siena tostada**. Con más azul queda fría y con más siena, cálida.",
+      "vivo":"No hay ningún color vivo: aquí el acento es **la luz más clara**.",
+      "pareja":"Para que destaque, pon a su lado el oscuro más fuerte."
+    },
+    "harmonyText":{
+      "complementarios":"La imagen se apoya en **colores complementarios**: por eso tiene fuerza.",
+      "analogos":"Los colores son **análogos**, vecinos en el círculo: por eso transmite calma.",
+      "triada":"Los colores forman una **tríada**: deja que uno domine para que no compitan.",
+      "divididos":"Son **complementarios divididos**: hay contraste, pero suave.",
+      "tetrada":"Hay **cuatro familias de color**: apaga dos de ellas para que no compitan.",
+      "monocromatico":"Es casi **monocromática**: todo depende de las luces y las sombras.",
+      "neutra":"Es una imagen de **colores neutros**: fíjate sobre todo en las luces y las sombras."
+    },
+    "temperatureText":{
+      "calida":"Dominan los colores **cálidos**. Unas sombras algo más frías darán profundidad.",
+      "fria":"Dominan los colores **fríos**. Un toque cálido atraerá la mirada.",
+      "equilibrada":"Hay equilibrio entre **cálidos y fríos**. Decide cuál manda antes de empezar."
+    },
+    "contrastText":{
+      "alto":"La imagen tiene **mucho contraste**: no temas a los oscuros.",
+      "medio":"El contraste es **medio**: guarda el blanco y el oscuro más fuerte para pocos sitios.",
+      "bajo":"El contraste es **suave**: evita los oscuros muy marcados."
+    }
+  }
+}
