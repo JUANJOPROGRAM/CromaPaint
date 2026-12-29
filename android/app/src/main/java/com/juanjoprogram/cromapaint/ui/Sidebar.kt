@@ -169,6 +169,10 @@ fun Sidebar(vm: AppViewModel, tabs: List<GlassTab>, backdrop: GlassBackdrop, mod
                 }
             }
             Column(Modifier.padding(top = 16.dp), Arrangement.spacedBy(2.dp)) {
+                // En el taller no flota el botón: taparía el cuadro.
+                if (vm.tab == 2 && vm.studio != null) {
+                    SideItem(Icons.Chat, "Preguntar", Ui.onGlass, Modifier.testTag("preguntar_lado").clickable(role = Role.Button) { vm.asking = true })
+                }
                 SideItem(
                     if (Ui.light) Icons.Moon else Icons.Sun, if (Ui.light) "Modo oscuro" else "Modo claro", Ui.onGlass,
                     Modifier.clickable(role = Role.Button) { vm.theme = if (Ui.light) "oscuro" else "claro" },

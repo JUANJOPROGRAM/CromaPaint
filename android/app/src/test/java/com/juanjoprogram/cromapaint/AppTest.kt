@@ -33,6 +33,7 @@ import androidx.compose.ui.test.swipeRight
 import androidx.test.core.app.ApplicationProvider
 import java.io.File
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import com.juanjoprogram.cromapaint.paint.Spot
 import org.junit.Assert.assertNotEquals
 import org.junit.Rule
@@ -484,6 +485,41 @@ class AppTest {
         menuClosed()
         back()
         compose.onNodeWithTag("muestra_casa").assertExists()
+    }
+
+    @Test
+    fun seGuardaElTallerAlPreguntar() {
+        enter("casa")
+        // En el taller no flota el botón: taparía el cuadro.
+        compose.onNodeWithTag("preguntar").assertDoesNotExist()
+        orb("Todos los pasos")
+        compose.waitForIdle()
+        shot("v17-menu")
+        click("preguntar_paso")
+        menuClosed()
+        compose.onNodeWithTag("asistente").assertExists()
+        back()
+        compose.waitForIdle()
+        compose.onNodeWithTag("asistente").assertDoesNotExist()
+        assertTrue("Atrás cierra la conversación, no el taller", model().studio != null)
+    }
+
+    @Test
+    fun sePreguntaDesdeUnaLeccionEnClaro() {
+        compose.runOnUiThread {
+            model().theme = "claro"
+            model().openLesson(model().book.content.lessons.first().id)
+        }
+        compose.waitForIdle()
+        shot("v17-leccion-claro")
+        click("preguntar")
+        compose.waitForIdle()
+        shot("v17-claro")
+        compose.onNodeWithTag("asistente").assertExists()
+        back()
+        compose.waitForIdle()
+        compose.onNodeWithTag("asistente").assertDoesNotExist()
+        assertTrue("Atrás no sale de la lección", model().lessonId.isNotEmpty())
     }
 
     @Test

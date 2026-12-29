@@ -173,3 +173,12 @@ El usuario probó el efecto genio y la barra de pasos del móvil (1.4) y no le g
 - Bajo el lienzo se lee qué ha salido donde se acaba de pintar: nombre del color y proporción.
 
 **Centrado.** En Pintar, los mandos de abajo van centrados en la pantalla también en tablet, y el texto entre los círculos se centra respecto a la pantalla, no respecto al hueco libre.
+
+## Versión 1.7: asistente de color
+- **Botón flotante** de cristal: un bocadillo con los tres primarios como puntos. En el móvil va encima de la barra, a la derecha; desde 640 px, en la esquina. En el taller de Pintar no flota: está en el menú ⋯ y, en pantallas grandes, en la barra lateral.
+- **Conversación:** hoja de cristal en el móvil; ventana en la esquina desde 900 px, que deja seguir usando la app. El campo de texto es cristal con refracción y el texto pasa por debajo.
+- **Respuestas ordenadas:** una frase que contesta, una o dos secciones con título y lista, y un truco. Al llegar, la conversación se queda en la pregunta para leer desde el principio.
+- **Mientras piensa,** los tres primarios se juntan y sale su mezcla. Cada color que se nombra lleva su muestra delante.
+- **Las mezclas las calcula el motor de la app,** no la IA, y se abren en Mezclar.
+- **Servicio:** `functions/api/color.js` (Pages Function) y `server/ask.js`. Gemma 4 en Workers AI, plan gratuito: 10.000 unidades al día para todos, unas 12 por pregunta. Si en 7 segundos no contesta, se pide también a GLM 4.7 Flash y gana la más rápida. Límite por persona: 40 al día y 6 por minuto, con una huella de la IP que caduca sola. No se guarda la conversación.
+- **Solo color y pintura:** las instrucciones llevan datos del círculo, la mezcla calculada y las lecciones que tienen que ver con la pregunta.

@@ -78,7 +78,7 @@ fun LessonScreen(vm: AppViewModel, lesson: Lesson) {
                             )
                         }
                     }
-                    Spacer(Modifier.height(32.dp))
+                    Spacer(Modifier.height(92.dp))
                 }
             }
         }
@@ -88,6 +88,7 @@ fun LessonScreen(vm: AppViewModel, lesson: Lesson) {
             Icons.Back, "Volver", backdrop, { vm.openLesson("") },
             Modifier.statusBarsPadding().padding(start = 16.dp, top = 6.dp),
         )
+        if (!vm.asking) AskOrb(vm, backdrop, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp))
     }
 }
 

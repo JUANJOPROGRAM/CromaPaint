@@ -286,7 +286,7 @@ fun Modifier.enter(index: Int, key: Any?, shift: Dp = 10.dp): Modifier {
 /** Espacio al final para que la barra flotante no tape nada. */
 @Composable
 fun BarSpacer() {
-    Spacer(Modifier.height((if (LocalWide.current) 16.dp else GlassTabBarSpace) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()))
+    Spacer(Modifier.height((if (LocalWide.current) 96.dp else GlassTabBarSpace + 64.dp) + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()))
 }
 
 /** Barra superior pequeña que aparece al desplazar. */

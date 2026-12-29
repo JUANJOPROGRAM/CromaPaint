@@ -345,6 +345,10 @@ private fun androidx.compose.foundation.layout.BoxScope.StepMenu(
     )
     studio.progress
     val items: @Composable () -> Unit = {
+        MenuItem("preguntar_paso", "Preguntar", Icons.Chat, LAST + 1, open, lying) {
+            close()
+            vm.asking = true
+        }
         for (n in LOOK..LAST) StepItem(vm, studio, n, open, lying) {
             close()
             studio.go(n)
@@ -366,38 +370,55 @@ private fun androidx.compose.foundation.layout.BoxScope.StepMenu(
 
 @Composable
 private fun StepItem(vm: AppViewModel, studio: Studio, n: Int, open: Boolean, lying: Boolean, choose: () -> Unit) {
+    val current = n == studio.at
+    val done = !current && if (n == LOOK) studio.at > LOOK else n < LAST && studio.layerDone(n - 1)
+    val id = if (n == LOOK) "mira" else if (n == LAST) "listo" else PHASES[n - 1]
+    MenuItem("paso_$id", stepName(vm, n), stepIcons[n], LAST - n, open, lying, current, done, step = true, choose)
+}
+
+/** Un círculo con su nombre. [order] es su puesto contando desde abajo: marca cuándo sale. */
+@Composable
+private fun MenuItem(
+    tag: String,
+    name: String,
+    icon: ImageVector,
+    order: Int,
+    open: Boolean,
+    lying: Boolean,
+    current: Boolean = false,
+    done: Boolean = false,
+    step: Boolean = false,
+    choose: () -> Unit,
+) {
     val reduce = LocalReduceMotion.current
     val out = remember { Animatable(0f) }
     LaunchedEffect(open) {
         if (reduce) {
             out.snapTo(if (open) 1f else 0f)
         } else if (open) {
-            delay((LAST - n) * 26L)
+            delay(order * 26L)
             out.animateTo(1f, tween(460, easing = CubicBezierEasing(0.3f, 1.45f, 0.5f, 1f)))
         } else {
             out.animateTo(0f, tween(200))
         }
     }
-    val current = n == studio.at
-    val done = !current && if (n == LOOK) studio.at > LOOK else n < LAST && studio.layerDone(n - 1)
-    val id = if (n == LOOK) "mira" else if (n == LAST) "listo" else PHASES[n - 1]
-    val name = stepName(vm, n)
     val item = Modifier
-        .testTag("paso_$id")
+        .testTag(tag)
         .graphicsLayer {
             val p = out.value
             transformOrigin = TransformOrigin(1f, 0.5f)
             alpha = p.coerceIn(0f, 1f)
-            translationY = (1 - p) * ((LAST - n + 1) * 34).dp.toPx()
+            translationY = (1 - p) * ((order + 1) * 34).dp.toPx()
             scaleX = 0.4f + 0.6f * p
             scaleY = scaleX
         }
-        .clickable(enabled = open, role = Role.RadioButton, onClick = choose)
+        .clickable(enabled = open, role = if (step) Role.RadioButton else Role.Button, onClick = choose)
         .semantics(mergeDescendants = true) {
+            if (!step) return@semantics
             selected = current
             stateDescription = if (current) "Paso actual" else if (done) "Hecho" else "Pendiente"
         }
-    val circle: @Composable (ImageVector) -> Unit = { icon ->
+    val circle: @Composable () -> Unit = {
         Box(Modifier.size(50.dp)) {
             Box(
                 Modifier.fillMaxSize().clip(CircleShape)
@@ -420,13 +441,13 @@ private fun StepItem(vm: AppViewModel, studio: Studio, n: Int, open: Boolean, ly
     }
     if (lying) {
         Column(item.widthIn(min = 64.dp), Arrangement.spacedBy(4.dp), Alignment.CenterHorizontally) {
-            circle(stepIcons[n])
+            circle()
             label()
         }
     } else {
         Row(item, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             label()
-            circle(stepIcons[n])
+            circle()
         }
     }
 }

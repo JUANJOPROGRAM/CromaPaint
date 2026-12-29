@@ -196,7 +196,8 @@ export function createPaint(ctx) {
   const goOn = round('siguiente', 'Paso siguiente', 'on', () => go(at + 1));
   const more = round('puntos', 'Todos los pasos', 'more', () => openMenu(!menuOpen));
   const stepItems = ['ojo', 'cubo', 'pincel', 'luna', 'sol', 'diana', 'hecho'].map((name, n) => el('button', { type: 'button', role: 'menuitemradio', style: `--n:${LAST - n}`, onclick: () => { openMenu(false); go(n); } }, el('span'), el('i', { class: 'orb' }, icon(name))));
-  const stepMenu = el('div', { class: 'step-menu', role: 'menu', 'aria-label': 'Pasos del cuadro' }, stepItems);
+  const askItem = el('button', { type: 'button', role: 'menuitem', style: `--n:${LAST + 1}`, onclick: () => { openMenu(false); ctx.ask(); } }, el('span', { text: 'Preguntar' }), el('i', { class: 'orb' }, icon('charla')));
+  const stepMenu = el('div', { class: 'step-menu', role: 'menu', 'aria-label': 'Pasos del cuadro' }, askItem, stepItems);
   const scrim = el('div', { class: 'step-scrim', 'aria-hidden': 'true', onclick: () => openMenu(false) });
   const stepNav = el('nav', { class: 'step-nav', 'aria-label': 'Pasos' }, scrim, goBack, goOn, stepMenu, more);
   document.body.append(stepNav);
@@ -215,14 +216,15 @@ export function createPaint(ctx) {
   stepNav.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') openMenu(false);
     const move = { ArrowDown: 1, ArrowUp: -1 }[event.key];
-    const now = stepItems.indexOf(document.activeElement);
+    const items = [...stepMenu.children];
+    const now = items.indexOf(document.activeElement);
     if (!move || now < 0) return;
     event.preventDefault();
-    stepItems[(now + move + stepItems.length) % stepItems.length].focus();
+    items[(now + move + items.length) % items.length].focus();
   });
   [goBack, goOn, more].forEach((node) => applyGlass(node, { edge: 18, bend: 28 }));
   // Donde la lente se dibuja a mano, siete más serían demasiado: los del menú llevan solo desenfoque.
-  stepItems.forEach((node) => applyGlass(node.lastChild, { edge: 16, bend: 26, lens: supportsRefraction() }));
+  [askItem, ...stepItems].forEach((node) => applyGlass(node.lastChild, { edge: 16, bend: 26, lens: supportsRefraction() }));
   const here = el('button', { type: 'button', class: 'here', onclick: () => side.scrollIntoView({ behavior: ctx.smooth(), block: 'start' }) }, el('strong'), el('span', {}, el('span'), icon('abajo')));
   const order = el('p', { class: 'order muted' });
   const title = el('h2');

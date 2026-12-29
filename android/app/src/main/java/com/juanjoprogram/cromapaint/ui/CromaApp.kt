@@ -76,12 +76,14 @@ fun CromaApp(vm: AppViewModel) {
             val backdrop = rememberGlassBackdrop()
             val holder = rememberSaveableStateHolder()
             val lesson = vm.book.content.lessons.firstOrNull { it.id == vm.lessonId }
-            val covered = lesson != null || vm.sheet != Sheet.NONE
+            val over = vm.sheet != Sheet.NONE || (vm.asking && !wide)
+            val covered = lesson != null || over
             val studio = vm.studio.takeIf { vm.tab == 2 }
             // Atrás cierra la hoja, luego la lección o el taller y luego vuelve a la primera pestaña.
-            BackHandler(enabled = covered || vm.tab != 0) {
+            BackHandler(enabled = covered || vm.asking || vm.tab != 0) {
                 when {
                     vm.sheet != Sheet.NONE -> vm.closeSheet()
+                    vm.asking -> vm.asking = false
                     lesson != null -> vm.openLesson("")
                     studio != null -> vm.closePhoto()
                     else -> vm.tab = 0
@@ -103,7 +105,10 @@ fun CromaApp(vm: AppViewModel) {
             val wheel: @Composable () -> Unit = {
                 if (wide && (open || present)) Box(Modifier.fillMaxSize().then(away)) { BackWheel(vm) }
             }
+            // Todo lo que queda detrás de la conversación, para que su cristal lo desenfoque.
+            val stage = rememberGlassBackdrop()
             Box(Modifier.fillMaxSize().background(Ui.bg)) {
+              Box(if (vm.asking) Modifier.fillMaxSize().glassSource(stage).background(Ui.bg) else Modifier.fillMaxSize()) {
                 // Con algo encima, el lector de pantalla no debe recorrer lo de detrás.
                 Box(if (covered) Modifier.fillMaxSize().clearAndSetSemantics {} else Modifier.fillMaxSize()) {
                     if (studio != null) {
@@ -151,9 +156,17 @@ fun CromaApp(vm: AppViewModel) {
                     }
                 }
                 if (lesson != null) {
-                    Box(if (vm.sheet != Sheet.NONE) Modifier.clearAndSetSemantics {} else Modifier) {
+                    Box(if (over) Modifier.clearAndSetSemantics {} else Modifier) {
                         LessonScreen(vm, lesson)
                     }
+                }
+                val notice = vm.updates.notice && vm.updates.release != null
+                if (!covered && studio == null && !vm.asking && !notice) {
+                    AskOrb(
+                        vm, backdrop,
+                        Modifier.align(Alignment.BottomEnd).navigationBarsPadding()
+                            .padding(end = if (wide) 24.dp else 16.dp, bottom = if (wide) 24.dp else GlassTabBarSpace - 4.dp),
+                    )
                 }
                 if (!covered && studio == null) {
                     UpdateNotice(
@@ -162,6 +175,8 @@ fun CromaApp(vm: AppViewModel) {
                             .padding(bottom = if (wide) 16.dp else GlassTabBarSpace),
                     )
                 }
+              }
+                AskPanel(vm, stage)
                 if (vm.sheet != Sheet.NONE) {
                     Sheets(vm)
                 }

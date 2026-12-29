@@ -200,7 +200,8 @@ fun Modifier.liquidGlass(
         .clip(RoundedCornerShape(cornerRadius))
         .drawBehind {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                drawRect(fallback.copy(alpha = 0.96f))
+                // Los paneles con mucho texto (nivel bajo) van opacos del todo.
+                drawRect(fallback.copy(alpha = if (clarity < 20f) 1f else 0.96f))
                 return@drawBehind
             }
             val lens = shader != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU

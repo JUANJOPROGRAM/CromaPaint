@@ -138,6 +138,18 @@ class AppViewModel(application: Application, handle: SavedStateHandle) : Android
     /** Versiones nuevas de la app. */
     val updates = Updater(application, viewModelScope)
 
+    /** Asistente de color. */
+    val assistant = Assistant(viewModelScope)
+    var asking by Saved(handle, "asking", false)
+
+    /** Lleva una mezcla del asistente a la paleta. */
+    fun openMix(items: List<Pair<String, Int>>) {
+        mixItems = items.take(4)
+        mixMode = 0
+        tab = 1
+        openLesson("")
+    }
+
     // Pintar.
     var photo by Saved(handle, "photo", "")
         private set

@@ -6,6 +6,7 @@ import { createSidebar } from './sidebar.js';
 import { createMirrorGlass } from './mirror-glass.js';
 import { createCircle } from './screens/circulo.js';
 import { createMix } from './screens/mezclar.js';
+import { createAssistant } from './assistant.js';
 import { createUpdates } from './updates.js';
 import { createPaint } from './screens/pintar.js';
 import { createLearn } from './screens/aprender.js';
@@ -70,7 +71,7 @@ async function boot() {
     setColor(index) { ctx.color = index; save('color', index); paintAccent(); sidebar?.turn(index); },
     backdrop: (source, amount) => sidebar?.backdrop(source, amount),
     setHarmony(id) { ctx.harmony = id; save('armonia', id); },
-    mixWith(items) { pendingMix = items; location.hash = '#/mezclar'; },
+    mixWith(items) { pendingMix = items; if (route().tab.id === 'mezclar') render(); else location.hash = '#/mezclar'; },
     takeMix() { const items = pendingMix; pendingMix = null; return items; },
   };
 
@@ -106,6 +107,8 @@ async function boot() {
     const index = Math.max(0, TABS.findIndex((t) => t.id === id));
     return { index, tab: TABS[index], sub };
   };
+  const assistant = createAssistant(ctx, () => route().tab.id);
+  ctx.ask = assistant.open;
   let tabbar;
   let visits = 0;
   function render() {
@@ -126,6 +129,7 @@ async function boot() {
     document.body.classList.toggle('detail', detail);
     tabbar?.select(index, false);
     sidebar?.select(index);
+    assistant.refresh();
     window.scrollTo(0, 0);
     onScroll();
     if (visits++) {
@@ -146,7 +150,7 @@ async function boot() {
   if (!location.hash) history.replaceState(null, '', '#/circulo');
   tabbar = createGlassTabBar(nav, { selected: route().index, onSelect: (i) => { location.hash = `#/${TABS[i].id}`; } });
   const openSettings = settings(gear);
-  sidebar = createSidebar({ tabs: TABS, wheel: content.wheel, theme, openSettings });
+  sidebar = createSidebar({ tabs: TABS, wheel: content.wheel, theme, openSettings, ask: assistant.open });
   sidebar.turn(ctx.color);
   render();
 }

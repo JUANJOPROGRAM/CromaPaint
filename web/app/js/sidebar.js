@@ -4,7 +4,7 @@ import { el, icon } from './ui.js';
 import { load, save } from './store.js';
 
 /** Navegación para pantallas anchas. En las estrechas la sustituye la barra inferior. */
-export function createSidebar({ tabs, wheel, theme, openSettings }) {
+export function createSidebar({ tabs, wheel, theme, openSettings, ask }) {
   const canvas = el('canvas');
   const back = el('div', { class: 'side-back', 'aria-hidden': 'true' }, canvas);
   const pill = el('span', { class: 'side-pill', 'aria-hidden': 'true' });
@@ -17,7 +17,7 @@ export function createSidebar({ tabs, wheel, theme, openSettings }) {
     el('p', { class: 'brand' }, el('img', { src: new URL('../icons/icon.svg', import.meta.url).href, alt: '', width: 36, height: 36, draggable: 'false' }), 'CromaPaint',
       el('button', { type: 'button', class: 'side-toggle', 'aria-label': 'Ocultar la barra lateral', title: 'Ocultar la barra', onclick: () => slide(false) }, icon('barra'))),
     el('div', { class: 'side-links' }, pill, links),
-    el('div', { class: 'side-foot' }, flip, el('button', { type: 'button', onclick: openSettings }, icon('ajustes'), el('span', { text: 'Ajustes' }))));
+    el('div', { class: 'side-foot' }, el('button', { type: 'button', class: 'side-ask', onclick: ask }, icon('charla'), el('span', { text: 'Preguntar' })), flip, el('button', { type: 'button', onclick: openSettings }, icon('ajustes'), el('span', { text: 'Ajustes' }))));
   const show = el('button', { type: 'button', class: 'icon-button side-show', 'aria-label': 'Mostrar la barra lateral', title: 'Mostrar la barra', onclick: () => { slide(true); links[0].focus({ preventScroll: true }); } }, icon('barra'));
   const lip = el('div', { class: 'side-lip', 'aria-hidden': 'true' });
   document.body.prepend(back, nav, show, lip);

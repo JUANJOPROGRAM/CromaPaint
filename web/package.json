@@ -7,8 +7,8 @@
     "start": "node tools/serve.js",
     "test": "node --test test/*.test.js",
     "golden": "node tools/golden.js",
-    "deploy": "wrangler deploy",
-    "preview": "wrangler dev"
+    "deploy": "wrangler pages deploy --branch main",
+    "preview": "wrangler pages dev"
   },
   "devDependencies": {
     "wrangler": "^4.177.0"

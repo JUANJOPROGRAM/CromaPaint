@@ -1,11 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "cromapaint-web",
+  "name": "cromapaint",
   "compatibility_date": "2026-12-17",
-  "observability": {
-    "enabled": true
-  },
-  "assets": {
-    "directory": "app"
-  }
+  "pages_build_output_dir": "app",
+  // Asistente de color: plan gratuito de Workers AI.
+  "ai": { "binding": "AI" }
 }
