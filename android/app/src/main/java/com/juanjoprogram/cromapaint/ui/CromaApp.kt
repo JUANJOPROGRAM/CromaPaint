@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.isSystemInDarkTheme
 import android.app.Activity
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -33,6 +34,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.juanjoprogram.cromapaint.AppViewModel
 import com.juanjoprogram.cromapaint.Sheet
+import com.juanjoprogram.cromapaint.VoiceState
 import com.juanjoprogram.cromapaint.ui.glass.GlassTab
 import com.juanjoprogram.cromapaint.ui.glass.GlassTabBar
 import com.juanjoprogram.cromapaint.ui.glass.GlassTabBarSpace
@@ -83,6 +85,8 @@ fun CromaApp(vm: AppViewModel) {
             BackHandler(enabled = covered || vm.asking || vm.tab != 0) {
                 when {
                     vm.sheet != Sheet.NONE -> vm.closeSheet()
+                    // Mientras se graba, Atrás solo cancela la grabación.
+                    vm.asking && vm.assistant.voice.state != VoiceState.IDLE -> vm.assistant.voice.cancel()
                     vm.asking -> vm.asking = false
                     lesson != null -> vm.openLesson("")
                     studio != null -> vm.closePhoto()
@@ -162,10 +166,18 @@ fun CromaApp(vm: AppViewModel) {
                 }
                 val notice = vm.updates.notice && vm.updates.release != null
                 if (!covered && studio == null && !vm.asking && !notice) {
+                    // En grande va junto a la columna de contenido, no perdido en la esquina.
+                    val end = if (wide) {
+                        val area = windowWidth() - space
+                        val goal = orbEnd(area, if (twoColumns(area, true)) TWO_COLUMNS else ONE_COLUMN)
+                        animateDpAsState(goal, if (LocalReduceMotion.current) snap() else tween(460, easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)), label = "boton").value
+                    } else {
+                        16.dp
+                    }
                     AskOrb(
                         vm, backdrop,
                         Modifier.align(Alignment.BottomEnd).navigationBarsPadding()
-                            .padding(end = if (wide) 24.dp else 16.dp, bottom = if (wide) 24.dp else GlassTabBarSpace - 4.dp),
+                            .padding(end = end, bottom = if (wide) 24.dp else GlassTabBarSpace - 4.dp),
                     )
                 }
                 if (!covered && studio == null) {

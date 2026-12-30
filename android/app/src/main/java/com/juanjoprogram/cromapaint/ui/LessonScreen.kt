@@ -53,7 +53,7 @@ fun LessonScreen(vm: AppViewModel, lesson: Lesson) {
         Box(Modifier.fillMaxSize().glassSource(backdrop).background(Ui.bg), Alignment.TopCenter) {
             key(lesson.id) {
                 Column(
-                    Modifier.widthIn(max = 640.dp).fillMaxSize().verticalScroll(rememberScrollState())
+                    Modifier.widthIn(max = ONE_COLUMN).fillMaxSize().verticalScroll(rememberScrollState())
                         .statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp),
                     Arrangement.spacedBy(16.dp),
                 ) {
@@ -88,7 +88,8 @@ fun LessonScreen(vm: AppViewModel, lesson: Lesson) {
             Icons.Back, "Volver", backdrop, { vm.openLesson("") },
             Modifier.statusBarsPadding().padding(start = 16.dp, top = 6.dp),
         )
-        if (!vm.asking) AskOrb(vm, backdrop, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(16.dp))
+        val end = if (LocalWide.current) orbEnd(windowWidth(), ONE_COLUMN) else 16.dp
+        if (!vm.asking) AskOrb(vm, backdrop, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(end = end, top = 16.dp, bottom = 16.dp))
     }
 }
 

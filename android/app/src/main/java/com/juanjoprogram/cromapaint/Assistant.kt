@@ -1,5 +1,5 @@
 // Asistente de color: la conversación con el servicio de la web (Cloudflare Workers AI).
-// Solo se envía lo que la persona escribe y las respuestas anteriores; nunca fotos ni datos del dispositivo.
+// Solo se envía lo que la persona escribe o graba y las respuestas anteriores; nunca fotos ni datos del dispositivo.
 package com.juanjoprogram.cromapaint
 
 import androidx.compose.runtime.getValue
@@ -24,6 +24,7 @@ import org.json.JSONException
 import org.json.JSONObject
 
 private const val SERVICE = "https://cromapaint.pages.dev/api/color"
+private const val VOICE_SERVICE = "https://cromapaint.pages.dev/api/voz"
 /** Mensajes que se envían para que entienda «¿y con blanco?». */
 private const val MEMORY = 7
 const val ASK_LIMIT = 400
@@ -53,7 +54,15 @@ class AskTurn(val question: String) {
 
 private class Refused(val problem: AskProblem) : IOException()
 
-class Assistant(private val scope: CoroutineScope, private val service: String = SERVICE) {
+class Assistant(
+    private val scope: CoroutineScope,
+    private val service: String = SERVICE,
+    voiceService: String = VOICE_SERVICE,
+    recorder: () -> Recorder = ::MicRecorder,
+) {
+    /** Preguntar hablando: lo que se entienda se pregunta directamente. */
+    val voice = Voice(scope, voiceService, recorder, ::ask)
+
     val turns = mutableStateListOf<AskTurn>()
     var draft by mutableStateOf("")
     val busy: Boolean get() = turns.lastOrNull()?.busy == true || turns.any { it.busy }
@@ -64,12 +73,14 @@ class Assistant(private val scope: CoroutineScope, private val service: String =
     fun ask(text: String) {
         val question = text.trim().take(ASK_LIMIT)
         if (question.isEmpty() || busy) return
+        voice.cancel()
         start(AskTurn(question).also { turns += it })
     }
 
     fun retry(turn: AskTurn) {
         val at = turns.indexOf(turn)
         if (at < 0 || busy) return
+        voice.cancel()
         start(AskTurn(turn.question).also { turns[at] = it })
     }
 
@@ -79,6 +90,7 @@ class Assistant(private val scope: CoroutineScope, private val service: String =
     }
 
     fun restart() {
+        voice.cancel()
         hangUp()
         turns.clear()
     }

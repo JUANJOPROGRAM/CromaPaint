@@ -64,7 +64,11 @@ public partial class MainWindow : Window
         core.NavigationStarting += (_, e) =>
             e.Cancel = !(Uri.TryCreate(e.Uri, UriKind.Absolute, out var uri) && uri.Host == Host);
         core.NewWindowRequested += (_, e) => e.Handled = true;
-        core.PermissionRequested += (_, e) => e.State = CoreWebView2PermissionState.Deny;
+        // Solo el micrófono, para preguntar con la voz, y solo a la propia app. Windows puede negarlo en Privacidad.
+        core.PermissionRequested += (_, e) =>
+            e.State = e.PermissionKind == CoreWebView2PermissionKind.Microphone
+                && Uri.TryCreate(e.Uri, UriKind.Absolute, out var from) && from.Host == Host
+                ? CoreWebView2PermissionState.Allow : CoreWebView2PermissionState.Deny;
         core.WebMessageReceived += (_, e) =>
         {
             switch (e.TryGetWebMessageAsString())

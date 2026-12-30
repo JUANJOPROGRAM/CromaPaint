@@ -1,7 +1,32 @@
-// Asistente de color: el botón flotante y su conversación, los dos de cristal.
+// Asistente de color: el botón flotante y su conversación, los dos de cristal. Se puede escribir o hablar.
 package com.juanjoprogram.cromapaint.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.PathOperation
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.juanjoprogram.cromapaint.Voice
+import com.juanjoprogram.cromapaint.VoiceState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
@@ -118,13 +143,48 @@ import kotlin.math.roundToInt
 
 private val PRIMARIES = listOf("amarillo", "rojo", "azul")
 private val Glide = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
-private val ASK_ORB = 58.dp
+private val ASK_ORB = 60.dp
 
-/** Un bocadillo con los tres primarios como puntos. */
+/** La silueta del asistente en una caja de 40 x 40: un bocadillo redondo con un agujero en medio. */
+private const val BUBBLE = "M4.97 24.47 A16 16 0 1 1 14.53 34.03 C12.3 35.9 8.8 37.3 5.4 37.3 C3.7 37.3 3.2 35.9 4.2 34.7 C6 32.5 6.2 28 4.97 24.47 Z"
+
+/** El círculo cromático convertido en bocadillo. [turn] gira los colores sin mover la silueta. */
+@Composable
+fun AskMark(book: ColorBook, modifier: Modifier = Modifier, turn: Float = 0f) {
+    val colors = remember(book) { book.content.wheel.map { colorOf(it.hex) } }
+    // Lo que sobra alrededor de la silueta: se borra al final, así el borde queda suave.
+    val outside = remember {
+        val hole = Path().apply { addOval(Rect(Offset(20f, 19f), 6.6f)) }
+        val bubble = Path.combine(PathOperation.Difference, PathParser().parsePathString(BUBBLE).toPath(), hole)
+        Path.combine(PathOperation.Difference, Path().apply { addRect(Rect(-8f, -8f, 48f, 48f)) }, bubble)
+    }
+    Canvas(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.clearAndSetSemantics {}) {
+        scale(size.minDimension / 40f, Offset.Zero) {
+            colors.forEachIndexed { i, color ->
+                // Cada cuña pisa un poco la siguiente para que no asome el fondo.
+                drawArc(color, i * 30f - 105f + turn, 30.8f, useCenter = true, topLeft = Offset(-6f, -7f), size = Size(52f, 52f))
+            }
+            drawPath(outside, Color.Black, blendMode = BlendMode.Clear)
+        }
+    }
+}
+
+/** Ancho real de la ventana. */
+@Composable
+fun windowWidth(): Dp = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+
+/**
+ * Margen derecho del botón en ancho: a 20 puntos de la columna de contenido (que mide como mucho
+ * [column] dentro de [area] y lleva 20 de margen interior). Si no cabe, a 24 del borde.
+ */
+fun orbEnd(area: Dp, column: Dp): Dp = maxOf(24.dp, (area - minOf(area, column)) / 2 - ASK_ORB)
+
+/** El botón flotante que abre la conversación. */
 @Composable
 fun AskOrb(vm: AppViewModel, backdrop: GlassBackdrop, modifier: Modifier = Modifier) {
     val source = remember { MutableInteractionSource() }
     val pressed by source.collectIsPressedAsState()
+    val turn by animateFloatAsState(if (pressed && !LocalReduceMotion.current) 60f else 0f, tween(420, easing = Glide), label = "colores")
     Box(
         modifier.size(ASK_ORB).testTag("preguntar")
             .graphicsLayer {
@@ -137,10 +197,7 @@ fun AskOrb(vm: AppViewModel, backdrop: GlassBackdrop, modifier: Modifier = Modif
             .semantics { contentDescription = "Preguntar sobre color" },
         Alignment.Center,
     ) {
-        Icon(Icons.Chat, null, Modifier.size(34.dp), Ui.onGlass)
-        Row(Modifier.padding(bottom = 3.dp), Arrangement.spacedBy(2.5.dp)) {
-            PRIMARIES.forEach { Box(Modifier.size(5.5.dp).background(colorOf(vm.book[it].hex), CircleShape)) }
-        }
+        AskMark(vm.book, Modifier.size(40.dp), turn)
     }
 }
 
@@ -151,6 +208,11 @@ fun AskPanel(vm: AppViewModel, backdrop: GlassBackdrop) {
     val wide = LocalWide.current
     val none = remember { MutableInteractionSource() }
     val corner = TransformOrigin(0.92f, 1f)
+    // El micrófono se suelta al cerrar la conversación y al salir de la app.
+    LaunchedEffect(vm.asking) { if (!vm.asking) vm.assistant.voice.cancel() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        if (vm.assistant.voice.state == VoiceState.RECORDING) vm.assistant.voice.cancel()
+    }
     if (!wide) {
         AnimatedVisibility(vm.asking, enter = if (reduce) EnterTransition.None else fadeIn(tween(220)), exit = if (reduce) ExitTransition.None else fadeOut(tween(170))) {
             Box(Modifier.fillMaxSize().background(Ui.scrim).clickable(none, indication = null, onClickLabel = "Cerrar") { vm.asking = false })
@@ -175,6 +237,8 @@ fun AskPanel(vm: AppViewModel, backdrop: GlassBackdrop) {
                     .semantics { paneTitle = "Pregunta de color" },
             ) {
                 Row(Modifier.fillMaxWidth().padding(start = 22.dp, end = 10.dp, top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // En la bienvenida ya sale en grande.
+                    if (vm.assistant.turns.isNotEmpty()) AskMark(vm.book, Modifier.padding(end = 10.dp).size(30.dp))
                     Heading("Pregunta de color", Modifier.weight(1f))
                     if (vm.assistant.turns.isNotEmpty()) IconButton48(Icons.Write, "Empezar otra conversación", vm.assistant::restart)
                     IconButton48(Icons.Close, "Cerrar", { vm.asking = false })
@@ -228,6 +292,7 @@ private fun Talk(vm: AppViewModel, modifier: Modifier) {
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().onSizeChanged { foot = it.height }.padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
             Arrangement.spacedBy(8.dp), Alignment.CenterHorizontally,
         ) {
+            assistant.voice.problem?.let { VoiceNotice(it) }
             Composer(vm, page)
             Text(
                 "Responde una IA de Cloudflare y puede equivocarse. No escribas datos personales.",
@@ -245,10 +310,30 @@ private fun Modifier.fadeEnd(foot: Int): Modifier = graphicsLayer { compositingS
     drawRect(Brush.verticalGradient(0f to Color.Black, from to Color.Black, (from + 1f) / 2 to Color.Transparent), blendMode = BlendMode.DstIn)
 }
 
+/** Aviso breve sobre lo que ha fallado con la voz. */
+@Composable
+private fun VoiceNotice(text: String) {
+    Row(
+        Modifier.fillMaxWidth().background(Ui.notice, RoundedCornerShape(22.dp))
+            .border(1.dp, Ui.line, RoundedCornerShape(22.dp)).padding(horizontal = 16.dp, vertical = 12.dp)
+            .testTag("voz_problema").semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+        Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Warn, null, Modifier.size(22.dp), Ui.text)
+        Body(text, Modifier.weight(1f), MaterialTheme.typography.bodyMedium)
+    }
+}
+
+/** Lo que hace el botón redondo del campo. */
+private enum class Act { STOP, SEND, MIC }
+
 @Composable
 private fun Composer(vm: AppViewModel, page: GlassBackdrop) {
     val assistant = vm.assistant
+    val voice = assistant.voice
     val keyboard = LocalSoftwareKeyboardController.current
+    val context = LocalContext.current
+    val reduce = LocalReduceMotion.current
     val accent = MaterialTheme.colorScheme.primary
     val send = {
         val text = assistant.draft
@@ -258,34 +343,130 @@ private fun Composer(vm: AppViewModel, page: GlassBackdrop) {
             assistant.ask(text)
         }
     }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (vm.asking) { if (granted) voice.start() else voice.deny() }
+    }
+    val listen = {
+        keyboard?.hide()
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) voice.start()
+        else permission.launch(Manifest.permission.RECORD_AUDIO)
+    }
+    val state = voice.state
     Row(
         Modifier.fillMaxWidth().liquidGlass(page, cornerRadius = 30.dp, behind = Ui.sheet.copy(alpha = 1f), clarity = 42f)
             .border(1.dp, Ui.line, RoundedCornerShape(30.dp)).padding(6.dp),
         Arrangement.spacedBy(6.dp), Alignment.Bottom,
     ) {
-        BasicTextField(
-            assistant.draft, { assistant.draft = it.take(ASK_LIMIT) },
-            Modifier.weight(1f).heightIn(min = 48.dp).testTag("pregunta").semantics { contentDescription = "Tu pregunta sobre color" },
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = Ui.onGlass),
-            cursorBrush = SolidColor(accent), maxLines = 5,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
-            keyboardActions = KeyboardActions(onSend = { send() }),
-            decorationBox = { field ->
-                Box(Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp), Alignment.CenterStart) {
-                    if (assistant.draft.isEmpty()) Text("Pregunta sobre color", Modifier.clearAndSetSemantics {}, color = Ui.onGlassSoft, style = MaterialTheme.typography.bodyLarge)
-                    field()
-                }
+        AnimatedVisibility(
+            state != VoiceState.IDLE,
+            enter = if (reduce) EnterTransition.None else fadeIn(tween(220)) + expandHorizontally(tween(220)),
+            exit = if (reduce) ExitTransition.None else fadeOut(tween(150)) + shrinkHorizontally(tween(150)),
+        ) {
+            Box(
+                Modifier.size(48.dp).clip(CircleShape).background(Ui.fill).testTag("voz_cancelar")
+                    .clickable(role = Role.Button) { voice.cancel() }
+                    .semantics { contentDescription = "Cancelar la grabación" },
+                Alignment.Center,
+            ) { Icon(Icons.Close, null, Modifier.size(22.dp), Ui.onGlass) }
+        }
+        AnimatedContent(
+            state, Modifier.weight(1f),
+            transitionSpec = {
+                if (reduce) (EnterTransition.None togetherWith ExitTransition.None) using null
+                else fadeIn(tween(220)) togetherWith fadeOut(tween(120))
             },
-        )
-        val on = assistant.busy || assistant.draft.isNotBlank()
+            contentAlignment = Alignment.BottomStart, label = "campo",
+        ) { shown ->
+            when (shown) {
+                VoiceState.IDLE -> BasicTextField(
+                    assistant.draft, { assistant.draft = it.take(ASK_LIMIT); voice.problem = null },
+                    Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("pregunta").semantics { contentDescription = "Tu pregunta sobre color" },
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = Ui.onGlass),
+                    cursorBrush = SolidColor(accent), maxLines = 5,
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Send),
+                    keyboardActions = KeyboardActions(onSend = { send() }),
+                    decorationBox = { field ->
+                        Box(Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp), Alignment.CenterStart) {
+                            if (assistant.draft.isEmpty()) Text("Pregunta sobre color", Modifier.clearAndSetSemantics {}, color = Ui.onGlassSoft, style = MaterialTheme.typography.bodyLarge)
+                            field()
+                        }
+                    },
+                )
+                VoiceState.RECORDING -> Row(
+                    Modifier.fillMaxWidth().height(48.dp).padding(horizontal = 6.dp),
+                    Arrangement.spacedBy(12.dp), Alignment.CenterVertically,
+                ) {
+                    Wave(voice, Modifier.weight(1f))
+                    Text(
+                        "${voice.seconds / 60}:${(voice.seconds % 60).toString().padStart(2, '0')}",
+                        color = Ui.onGlass, style = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
+                    )
+                }
+                VoiceState.SENDING -> Box(Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp), Alignment.Center) {
+                    Text(
+                        "Pasando tu voz a texto", Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = Ui.onGlassSoft, textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+            }
+        }
+        val act = when {
+            assistant.busy -> Act.STOP
+            state != VoiceState.IDLE || assistant.draft.isNotBlank() -> Act.SEND
+            else -> Act.MIC
+        }
+        val on = state != VoiceState.SENDING
+        val paint by animateColorAsState(if (on) accent else Ui.fill, if (reduce) snap() else tween(200), label = "fondo")
         Box(
-            Modifier.size(48.dp).clip(CircleShape).background(if (on) accent else Ui.fill).testTag("enviar")
-                .clickable(enabled = on, role = Role.Button) { if (assistant.busy) assistant.stop() else send() }
-                .semantics { contentDescription = if (assistant.busy) "Parar la respuesta" else "Enviar" },
+            Modifier.size(48.dp).clip(CircleShape).background(paint).testTag("enviar")
+                .clickable(enabled = on, role = Role.Button) {
+                    when {
+                        act == Act.STOP -> assistant.stop()
+                        act == Act.MIC -> listen()
+                        state == VoiceState.RECORDING -> voice.send()
+                        else -> send()
+                    }
+                }
+                .semantics {
+                    contentDescription = when {
+                        act == Act.STOP -> "Parar la respuesta"
+                        act == Act.MIC -> "Preguntar con la voz"
+                        state != VoiceState.IDLE -> "Enviar la grabación"
+                        else -> "Enviar"
+                    }
+                },
             Alignment.Center,
         ) {
-            if (assistant.busy) Box(Modifier.size(13.dp).background(Ui.onAccent, RoundedCornerShape(3.dp)))
-            else Icon(Icons.Up, null, Modifier.size(24.dp), if (on) Ui.onAccent else Ui.onGlassSoft)
+            Crossfade(act, animationSpec = if (reduce) snap() else tween(180), label = "boton") { shown ->
+                Box(Modifier.size(24.dp), Alignment.Center) {
+                    val ink = if (on) Ui.onAccent else Ui.onGlassSoft
+                    when (shown) {
+                        Act.STOP -> Box(Modifier.size(13.dp).background(ink, RoundedCornerShape(3.dp)))
+                        Act.SEND -> Icon(Icons.Up, null, Modifier.size(24.dp), ink)
+                        Act.MIC -> Icon(Icons.Mic, null, Modifier.size(24.dp), ink)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** La voz según llega: barras que entran por la derecha. Informa, así que se mueve siempre. */
+@Composable
+private fun Wave(voice: Voice, modifier: Modifier = Modifier) {
+    val ink = Ui.onGlass
+    val rest = Ui.onGlassSoft.copy(alpha = 0.35f)
+    Canvas(modifier.height(32.dp).clearAndSetSemantics {}) {
+        val bar = 3.dp.toPx()
+        val step = bar + 3.dp.toPx()
+        val levels = voice.wave
+        repeat(((size.width + step - bar) / step).toInt()) { i ->
+            val level = levels.getOrNull(levels.lastIndex - i)
+            val tall = 4.dp.toPx() + (level ?: 0f) * (size.height - 4.dp.toPx())
+            drawRoundRect(
+                if (level != null) ink else rest, Offset(size.width - bar - i * step, (size.height - tall) / 2),
+                Size(bar, tall), CornerRadius(bar / 2),
+            )
         }
     }
 }
@@ -300,7 +481,7 @@ private fun Hello(vm: AppViewModel) {
         else -> listOf("¿Cómo pinto una sombra?", "¿Por qué parte del cuadro empiezo?", "¿Cómo hago un tono de piel?")
     }
     Column(Modifier.fillMaxWidth().padding(top = 26.dp)) {
-        Trio(vm.book)
+        AskMark(vm.book, Modifier.size(68.dp))
         Text(
             "¿Qué quieres saber del color?", Modifier.padding(top = 20.dp).semantics { heading() }, color = Ui.text,
             style = TextStyle(fontSize = 26.sp, lineHeight = 31.sp, fontWeight = FontWeight.Bold),
@@ -319,28 +500,9 @@ private fun Hello(vm: AppViewModel) {
             }
         }
         Text(
-            "Solo se envía lo que escribes. Tus fotos y cuadros no salen de aquí.", Modifier.padding(top = 18.dp),
+            "Solo se envía lo que escribes o grabas. Tus fotos y cuadros no salen de aquí.", Modifier.padding(top = 18.dp),
             color = Ui.onGlassSoft, style = MaterialTheme.typography.bodySmall,
         )
-    }
-}
-
-/** Los tres primarios cruzándose. Donde se pisan sale la mezcla de verdad. */
-@Composable
-private fun Trio(book: ColorBook) {
-    val (yellow, red, blue) = PRIMARIES.map { colorOf(book[it].hex) }
-    val orange = remember(book) { colorOf(book.mixOf(listOf("amarillo" to 1, "rojo" to 1))) }
-    val violet = remember(book) { colorOf(book.mixOf(listOf("rojo" to 1, "azul" to 1))) }
-    Canvas(Modifier.size(116.dp, 48.dp).clearAndSetSemantics {}) {
-        val r = size.height / 2
-        val at = listOf(Offset(r, r), Offset(size.width / 2, r), Offset(size.width - r, r))
-        drawCircle(yellow, r, at[0])
-        drawCircle(blue, r, at[2])
-        drawCircle(red, r, at[1])
-        clipPath(Path().apply { addOval(Rect(at[1], r)) }) {
-            drawCircle(orange, r, at[0])
-            drawCircle(violet, r, at[2])
-        }
     }
 }
 

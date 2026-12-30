@@ -1,10 +1,11 @@
-/** Asistente de color: el botón flotante y su conversación. Contesta el servicio /api/color. */
+/** Asistente de color: el botón flotante y su conversación, escrita o hablada. Contestan /api/color y /api/voz. */
 import { mix } from './color.js';
 import { applyGlass, reducedMotion, supportsRefraction } from './liquid-glass.js';
 import { el, icon } from './ui.js';
+import { canRecord, MAX_SECONDS, record } from './voice.js';
 
 // La app de Windows sirve estos archivos desde el disco: el servicio está siempre en la web.
-const SERVICE = window.chrome?.webview ? 'https://cromapaint.pages.dev/api/color' : new URL('../api/color', import.meta.url).href;
+const service = (name) => (window.chrome?.webview ? `https://cromapaint.pages.dev/api/${name}` : new URL(`../api/${name}`, import.meta.url).href);
 const LIMIT = 400;
 const MEMORY = 7; // mensajes que se envían para que entienda «¿y con blanco?»
 
@@ -15,6 +16,10 @@ const PROBLEMS = {
   cupo: ['Hoy ya se han gastado las respuestas gratis de todos. Vuelve mañana.', false],
   pregunta: ['No he podido leer esa pregunta. Prueba a escribirla de otra forma.', false],
   fallo: ['No he podido responder. Inténtalo otra vez.', true],
+  silencio: ['No te he oído bien. Acércate al micrófono y prueba otra vez.'],
+  voz: ['No he podido usar esa grabación. Prueba otra vez.'],
+  permiso: ['Necesito permiso para usar el micrófono. Puedes darlo en los ajustes del navegador.'],
+  micro: ['No encuentro ningún micrófono. Conecta uno o escribe tu pregunta.'],
 };
 
 const plain = (text) => text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -24,32 +29,39 @@ export function createAssistant(ctx, where) {
   const drops = (cls) => el('span', { class: cls, 'aria-hidden': 'true' }, primaries.map((hex) => el('i', { style: `background:${hex}` })));
 
   const blend = (...hexes) => mix(hexes.map((hex) => ({ hex, parts: 1 })));
-  /** Los tres primarios cruzándose. Donde se pisan sale la mezcla de verdad: naranja y violeta. */
-  function trio() {
-    const holder = el('div', { class: 'ask-trio', 'aria-hidden': 'true' });
-    const [y, r, b] = primaries;
+  /** El círculo cromático hecho bocadillo. La silueta queda quieta; los colores giran dentro. */
+  let marks = 0;
+  function mark() {
+    const id = `ask-mark-${++marks}`;
+    const at = (deg, r = 26) => `${(20 + r * Math.sin(deg * Math.PI / 180)).toFixed(2)} ${(19 - r * Math.cos(deg * Math.PI / 180)).toFixed(2)}`;
+    // Cada cuña se mete un poco bajo la siguiente para que no asome el fondo entre las dos.
+    const wedges = ctx.content.wheel.map(({ hex }, i) => `<path d="M20 19L${at(i * 30 - 15)}A26 26 0 0 1 ${at(i * 30 + 15.8)}z" fill="${hex}"/>`).join('');
+    const holder = el('span', { class: 'ask-mark', 'aria-hidden': 'true' });
     // Cadena fija: solo entran colores de la propia app.
-    holder.innerHTML = `<svg viewBox="0 0 116 48" width="116" height="48"><defs><clipPath id="ask-r"><circle cx="58" cy="24" r="24"/></clipPath></defs>
-      <circle cx="24" cy="24" r="24" fill="${y}"/><circle cx="92" cy="24" r="24" fill="${b}"/><circle cx="58" cy="24" r="24" fill="${r}"/>
-      <g clip-path="url(#ask-r)"><circle cx="24" cy="24" r="24" fill="${blend(y, r)}"/><circle cx="92" cy="24" r="24" fill="${blend(r, b)}"/></g></svg>`;
+    holder.innerHTML = `<svg viewBox="0 0 40 40"><clipPath id="${id}"><path clip-rule="evenodd" d="M4.970 24.470A16 16 0 1 1 14.530 34.030C12.300 35.900 8.800 37.300 5.400 37.300C3.700 37.300 3.200 35.900 4.200 34.700C6 32.500 6.200 28 4.970 24.470ZM26.600 19A6.600 6.600 0 1 0 13.400 19A6.600 6.600 0 1 0 26.600 19Z"/></clipPath><g clip-path="url(#${id})"><g class="ask-turn">${wedges}</g></g></svg>`;
     return holder;
   }
   /** Mientras piensa, los tres se juntan y sale su mezcla. */
   const stirring = () => { const node = drops('ask-stir'); node.append(el('b', { style: `background:${blend(...primaries)}` })); return node; };
 
   // ---------- piezas
-  const orb = el('button', { type: 'button', class: 'ask-orb', 'aria-label': 'Preguntar sobre color', title: 'Preguntar sobre color', 'aria-haspopup': 'dialog', onclick: () => open() }, icon('charla'), drops('ask-dots'));
+  const orb = el('button', { type: 'button', class: 'ask-orb', 'aria-label': 'Preguntar sobre color', title: 'Preguntar sobre color', 'aria-haspopup': 'dialog', onclick: () => open() }, mark());
   const log = el('div', { class: 'ask-log', tabindex: '-1' });
   const spoken = el('p', { class: 'sr-only', role: 'status' });
   const field = el('textarea', { rows: 1, maxlength: LIMIT, placeholder: 'Pregunta sobre color', 'aria-label': 'Tu pregunta sobre color', enterkeyhint: 'send' });
   const send = el('button', { type: 'submit', class: 'ask-send' });
-  const form = el('form', { class: 'ask-form' }, field, send);
+  const drop = el('button', { type: 'button', class: 'ask-drop', 'aria-label': 'Cancelar la grabación', title: 'Cancelar', onclick: () => hush() }, icon('cerrar'));
+  const wave = el('canvas', { 'aria-hidden': 'true' });
+  const state = el('span', { class: 'ask-state' });
+  const voice = el('div', { class: 'ask-voice' }, drop, wave, state);
+  const form = el('form', { class: 'ask-form' }, field, voice, send);
+  const notice = el('div', { class: 'ask-notice', role: 'alert' });
   const fresh = el('button', { type: 'button', class: 'icon-button flat', 'aria-label': 'Empezar otra conversación', title: 'Empezar otra conversación', onclick: () => restart() }, icon('nuevo'));
   const shut = el('button', { type: 'button', class: 'icon-button flat', 'aria-label': 'Cerrar', onclick: () => close() }, icon('cerrar'));
   const dialog = el('dialog', { class: 'ask', 'aria-labelledby': 'ask-title' },
-    el('header', {}, el('h2', { id: 'ask-title', text: 'Pregunta de color' }), fresh, shut),
+    el('header', {}, mark(), el('h2', { id: 'ask-title', text: 'Pregunta de color' }), fresh, shut),
     log,
-    el('div', { class: 'ask-foot' }, form, el('p', { text: 'Responde una IA de Cloudflare y puede equivocarse. No escribas datos personales.' })),
+    el('div', { class: 'ask-foot' }, notice, form, el('p', { text: 'Responde una IA de Cloudflare y puede equivocarse. No escribas datos personales.' })),
     spoken);
   document.body.append(orb, dialog);
   applyGlass(orb, { edge: 20, bend: 30 });
@@ -129,26 +141,127 @@ export function createAssistant(ctx, where) {
       aprender: ['¿Qué es la saturación?', '¿Qué transmite el rojo?', '¿Por qué hay colores fríos y cálidos?'],
     }[where()];
     log.replaceChildren(el('div', { class: 'ask-hello' },
-      trio(),
+      mark(),
       el('h3', { text: '¿Qué quieres saber del color?' }),
       el('p', { text: 'Mezclas, sombras, combinaciones… Pregunta como te salga.' }),
       el('div', { class: 'ask-ideas' }, ideas.map((text) => el('button', { type: 'button', onclick: () => ask(text) }, el('span', { text }), icon('siguiente')))),
-      el('p', { class: 'ask-note', text: 'Solo se envía lo que escribes. Tus fotos y cuadros no salen de aquí.' })));
+      el('p', { class: 'ask-note', text: 'Solo se envía lo que escribes o grabas. Tus fotos y cuadros no salen de aquí.' })));
     fresh.hidden = true;
   }
 
   function restart() {
     running?.abort();
+    hush();
+    warn(null);
     turns = [];
     welcome();
     log.scrollTop = 0;
     if (wide()) field.focus();
   }
 
+  // Un solo botón: micrófono con el campo vacío, enviar con texto o grabando, parar mientras contesta.
+  let speaking = null; // { stage: 'pide' | 'graba' | 'pasa', mic, control }
   function paintSend() {
-    send.replaceChildren(icon(running ? 'parar' : 'enviar'));
-    send.setAttribute('aria-label', running ? 'Parar la respuesta' : 'Enviar');
-    send.disabled = !running && !field.value.trim();
+    const [name, label] = speaking ? ['enviar', 'Enviar la grabación'] : running ? ['parar', 'Parar la respuesta']
+      : field.value.trim() || !canRecord() ? ['enviar', 'Enviar'] : ['micro', 'Preguntar con la voz'];
+    if (send.dataset.icon !== name) { send.dataset.icon = name; send.replaceChildren(icon(name)); }
+    send.setAttribute('aria-label', label);
+    send.title = label;
+    send.disabled = speaking ? speaking.stage !== 'graba' : name === 'enviar' && !field.value.trim();
+    form.classList.toggle('recording', Boolean(speaking));
+    voice.classList.toggle('passing', Boolean(speaking) && speaking.stage !== 'graba');
+  }
+
+  // ---------- voz
+  const warn = (problem) => { notice.replaceChildren(...(problem ? [icon('aviso'), el('p', { text: PROBLEMS[problem][0] })] : [])); };
+  /** Suelta el micrófono y olvida la grabación. */
+  function hush() {
+    if (!speaking) return;
+    const { mic, control } = speaking;
+    speaking = null;
+    mic?.cancel();
+    control.abort();
+    paintSend();
+    if (wide()) field.focus(); else send.focus({ preventScroll: true });
+  }
+  async function listen() {
+    if (speaking || running) return;
+    warn(null);
+    const mine = speaking = { stage: 'pide', mic: null, control: new AbortController() };
+    state.textContent = 'Permite el micrófono';
+    paintSend();
+    try {
+      const mic = await record();
+      if (speaking !== mine) return mic.cancel();
+      Object.assign(mine, { stage: 'graba', mic });
+      spoken.textContent = 'Grabando';
+      paintSend();
+      drawWave(mine);
+    } catch (error) {
+      if (speaking !== mine) return;
+      hush();
+      warn(PROBLEMS[error.message] ? error.message : 'micro');
+    }
+  }
+  /** La voz, en barras que avanzan. Dice que se está oyendo de verdad. */
+  function drawWave(mine) {
+    const bars = [];
+    let last = 0;
+    let top = 0;
+    const paint = (now) => {
+      if (speaking !== mine || mine.stage !== 'graba') return;
+      const seconds = mine.mic.seconds();
+      if (seconds >= MAX_SECONDS) return say();
+      top = Math.max(top, mine.mic.level());
+      if (now - last > 70) { bars.push(top); top = 0; last = now; }
+      const scale = devicePixelRatio || 1;
+      const [w, h] = [wave.clientWidth, wave.clientHeight];
+      if (wave.width !== Math.round(w * scale)) { wave.width = Math.round(w * scale); wave.height = Math.round(h * scale); }
+      const pen = wave.getContext('2d');
+      pen.setTransform(scale, 0, 0, scale, 0, 0);
+      pen.clearRect(0, 0, w, h);
+      pen.fillStyle = getComputedStyle(wave).color;
+      const slots = Math.floor(w / 5);
+      while (bars.length > slots) bars.shift();
+      for (let i = 0; i < slots; i++) {
+        const level = bars[bars.length - slots + i];
+        const tall = level === undefined ? 3 : 3 + level * (h - 3);
+        pen.globalAlpha = level === undefined ? 0.35 : 1;
+        pen.beginPath();
+        pen.roundRect(i * 5, (h - tall) / 2, 3, tall, 1.5);
+        pen.fill();
+      }
+      state.textContent = `0:${String(Math.floor(seconds)).padStart(2, '0')}`;
+      requestAnimationFrame(paint);
+    };
+    requestAnimationFrame(paint);
+  }
+  /** Termina de grabar, lo pasa a texto y pregunta. */
+  async function say() {
+    const mine = speaking;
+    if (mine?.stage !== 'graba') return;
+    mine.stage = 'pasa';
+    state.textContent = 'Pasando tu voz a texto';
+    spoken.textContent = 'Pasando tu voz a texto';
+    paintSend();
+    let problem = null;
+    let text = '';
+    const slow = setTimeout(() => mine.control.abort(), 30_000);
+    try {
+      const sound = await mine.mic.finish().catch(() => { throw new Error('voz'); });
+      if (!sound) throw new Error('silencio');
+      const response = await fetch(service('voz'), { method: 'POST', headers: { 'Content-Type': 'audio/wav' }, body: sound, signal: mine.control.signal });
+      const answer = await response.json().catch(() => ({}));
+      if (!response.ok || !answer.text) throw new Error(PROBLEMS[answer.error] ? answer.error : 'voz');
+      text = answer.text;
+    } catch (error) {
+      problem = PROBLEMS[error.message] ? error.message : navigator.onLine && !(error instanceof TypeError) ? 'voz' : 'red';
+    }
+    clearTimeout(slow);
+    if (speaking !== mine) return;
+    speaking = null;
+    paintSend();
+    if (problem) warn(problem); else ask(text);
   }
   function fit() {
     field.style.height = 'auto';
@@ -159,6 +272,8 @@ export function createAssistant(ctx, where) {
   async function ask(text, retry = null) {
     const question = text.trim().slice(0, LIMIT);
     if (!question || running) return;
+    hush();
+    warn(null);
     log.querySelector('.ask-hello')?.remove();
     fresh.hidden = false;
     if (!retry) log.append(asked = el('p', { class: 'ask-mine', text: question }));
@@ -192,7 +307,7 @@ export function createAssistant(ctx, where) {
     let problem = null;
     const quiet = setTimeout(() => control.abort('lento'), 45_000);
     try {
-      const response = await fetch(SERVICE, {
+      const response = await fetch(service('color'), {
         method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: control.signal,
         body: JSON.stringify({ messages: [...turns, { role: 'user', content: question }].slice(-MEMORY) }),
       });
@@ -246,18 +361,19 @@ export function createAssistant(ctx, where) {
 
   form.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (speaking) return say();
     if (running) return running.abort();
     const text = field.value;
-    if (!text.trim()) return;
+    if (!text.trim()) return canRecord() ? listen() : undefined;
     field.value = '';
     fit();
     ask(text);
   });
-  field.addEventListener('input', fit);
+  field.addEventListener('input', () => { warn(null); fit(); });
   field.addEventListener('keydown', (event) => {
     if (event.key !== 'Enter' || event.shiftKey || event.isComposing) return;
     event.preventDefault();
-    if (!running) form.requestSubmit();
+    if (!running && field.value.trim()) form.requestSubmit();
   });
 
   // ---------- abrir y cerrar
@@ -280,6 +396,8 @@ export function createAssistant(ctx, where) {
   let leaving = null;
   function close() {
     if (!dialog.open || leaving) return;
+    hush();
+    warn(null);
     const end = () => {
       leaving = null;
       dialog.close();
@@ -290,8 +408,10 @@ export function createAssistant(ctx, where) {
     leaving = dialog.animate([{ opacity: 1, transform: 'none' }, pose], { duration: 170, easing: 'ease-in', fill: 'forwards' });
     leaving.onfinish = () => { leaving?.cancel(); end(); };
   }
-  dialog.addEventListener('cancel', (event) => { event.preventDefault(); close(); });
-  dialog.addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); close(); } });
+  dialog.addEventListener('cancel', (event) => { event.preventDefault(); if (speaking) hush(); else close(); });
+  dialog.addEventListener('keydown', (event) => { if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); if (speaking) hush(); else close(); } });
+  // Con la app detrás no se sigue grabando.
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
   dialog.addEventListener('pointerdown', (event) => {
     const box = dialog.getBoundingClientRect();
     if (event.target === dialog && (event.clientY < box.top || event.clientX < box.left || event.clientX > box.right || event.clientY > box.bottom)) close();

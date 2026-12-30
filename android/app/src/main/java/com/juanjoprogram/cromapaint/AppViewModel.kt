@@ -142,6 +142,8 @@ class AppViewModel(application: Application, handle: SavedStateHandle) : Android
     val assistant = Assistant(viewModelScope)
     var asking by Saved(handle, "asking", false)
 
+    override fun onCleared() = assistant.voice.cancel()
+
     /** Lleva una mezcla del asistente a la paleta. */
     fun openMix(items: List<Pair<String, Int>>) {
         mixItems = items.take(4)

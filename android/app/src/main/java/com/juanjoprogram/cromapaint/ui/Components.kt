@@ -77,6 +77,12 @@ val ControlShape = RoundedCornerShape(16.dp)
 
 /** Ancho a partir del cual hay dos columnas. */
 val WIDE = 840.dp
+/** Ancho máximo del contenido: en una columna y en dos. */
+val ONE_COLUMN = 640.dp
+val TWO_COLUMNS = 1120.dp
+
+/** Con barra lateral quedan menos puntos para las dos columnas. */
+fun twoColumns(width: Dp, large: Boolean) = width >= WIDE || (large && width >= 660.dp)
 
 @Composable
 fun AppCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -313,8 +319,7 @@ fun Screen(
     val threshold = with(LocalDensity.current) { 56.dp.toPx() }
     val scrolled by remember(scroll) { derivedStateOf { scroll.value > threshold } }
     BoxWithConstraints(Modifier.fillMaxSize(), Alignment.TopCenter) {
-        // Con barra lateral quedan menos puntos para las dos columnas.
-        val wide = maxWidth >= WIDE || (large && maxWidth >= 660.dp)
+        val wide = twoColumns(maxWidth, large)
         val header: @Composable () -> Unit = {
             Text(
                 title,
@@ -334,12 +339,12 @@ fun Screen(
             }
         }
         if (wide) {
-            Row(Modifier.widthIn(max = 1120.dp).fillMaxSize()) {
+            Row(Modifier.widthIn(max = TWO_COLUMNS).fillMaxSize()) {
                 column(Modifier.weight(1f), rememberScrollState()) { header(); first() }
                 column(Modifier.weight(1f), scroll) { Spacer(Modifier.height(48.dp)); second() }
             }
         } else {
-            column(Modifier.widthIn(max = 640.dp).fillMaxSize(), scroll) { header(); first(); second() }
+            column(Modifier.widthIn(max = ONE_COLUMN).fillMaxSize(), scroll) { header(); first(); second() }
             SmallTopBar(title, scrolled)
         }
     }

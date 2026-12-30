@@ -51,6 +51,7 @@ class Palette(
     /** Velos: panel y lección del taller, y hojas. Sin cristal: detrás ya está desenfocado. */
     val pane: Color,
     val sheet: Color,
+    val notice: Color,
 )
 
 private val dark = Palette(
@@ -61,7 +62,7 @@ private val dark = Palette(
     segmentTrack = Color(0x14FFFFFF), segmentOn = Color(0xFF555555), swatchBorder = Color(0x2EFFFFFF),
     sliderTrack = Color(0xFF474747), selection = Color(0xFFFFFFFF), scrim = Color(0x8C000000),
     scrimLight = Color(0x40000000), glassFallback = Color(0xFF2E2E2E), glassShine = Color(0xFFFFFFFF),
-    sidePill = Color(0x2BFFFFFF), pane = Color(0x8C3A3A3C), sheet = Color(0xF52E2E2E),
+    sidePill = Color(0x2BFFFFFF), pane = Color(0x8C3A3A3C), sheet = Color(0xF52E2E2E), notice = Color(0xFF4A4A4E),
 )
 
 private val bright = Palette(
@@ -72,7 +73,7 @@ private val bright = Palette(
     segmentTrack = Color(0x12000000), segmentOn = Color(0xFFFFFFFF), swatchBorder = Color(0x24000000),
     sliderTrack = Color(0xFFC6C6C6), selection = Color(0xFF171717), scrim = Color(0x59000000),
     scrimLight = Color(0x26000000), glassFallback = Color(0xFFFAFAFA), glassShine = Color(0xFF000000),
-    sidePill = Color(0x1A000000), pane = Color(0xB8FFFFFF), sheet = Color(0xF7FAFAFA),
+    sidePill = Color(0x1A000000), pane = Color(0xB8FFFFFF), sheet = Color(0xF7FAFAFA), notice = Color(0xFFFFFFFF),
 )
 
 /**
@@ -110,6 +111,8 @@ object Ui {
     /** La mesa de trabajo, un poco más oscura que el fondo. */
     val table get() = if (light) Color(0x12000000) else Color(0x38000000)
     val sheet get() = p.sheet
+    /** Avisos sobre una hoja: se distinguen de ella. */
+    val notice get() = p.notice
     val none = Color(0x00000000)
 
     // Trazos que se dibujan encima de la pintura: iguales en los dos temas.

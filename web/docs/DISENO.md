@@ -182,3 +182,10 @@ El usuario probó el efecto genio y la barra de pasos del móvil (1.4) y no le g
 - **Las mezclas las calcula el motor de la app,** no la IA, y se abren en Mezclar.
 - **Servicio:** `functions/api/color.js` (Pages Function) y `server/ask.js`. Gemma 4 en Workers AI, plan gratuito: 10.000 unidades al día para todos, unas 12 por pregunta. Si en 7 segundos no contesta, se pide también a GLM 4.7 Flash y gana la más rápida. Límite por persona: 40 al día y 6 por minuto, con una huella de la IP que caduca sola. No se guarda la conversación.
 - **Solo color y pintura:** las instrucciones llevan datos del círculo, la mezcla calculada y las lecciones que tienen que ver con la pregunta.
+
+## Versión 1.8: preguntar con la voz
+- **Icono del asistente:** el círculo cromático hecho bocadillo. La silueta queda quieta y los colores giran dentro al pasar por encima. En la bienvenida sale grande; en la cabecera, solo cuando ya hay conversación.
+- **Botón junto al contenido:** desde 900 px va por fuera de la columna, a 20 px, si cabe. Si no, a 24 px del borde.
+- **Un solo botón en el campo:** micrófono con el campo vacío, enviar con texto o grabando, parar mientras contesta.
+- **Grabar:** la onda sigue la voz de verdad. ✕ cancela; enviar la pasa a texto y pregunta. Máximo 30 segundos. Al cerrar o salir de la app se suelta el micrófono.
+- **Servicio:** `functions/api/voz.js`, con Whisper en Workers AI (unas 47 unidades por minuto de audio, del mismo cupo gratuito). El audio va en WAV de 16 kHz y no se guarda. Límite por persona: 40 al día y 8 por minuto.
